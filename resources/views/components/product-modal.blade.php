@@ -17,9 +17,19 @@
                     </template>
                 </div>
             </div>
-            <div class="mt-6 grid gap-3 sm:grid-cols-2">
-                <label class="block"><span class="form-label">Cantidad</span><input type="number" min="1" max="50" x-model.number="detailQuantity" class="form-input w-full"></label>
-                <label class="block"><span class="form-label">Nota (opcional)</span><input type="text" maxlength="500" x-model="detailNote" class="form-input w-full" placeholder="Ej: mensaje, colores..."></label>
+            <div class="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
+                <div>
+                    <span class="form-label">Cantidad</span>
+                    <div class="mt-2 flex h-12 items-center rounded-2xl border border-bordo/10 bg-white p-1">
+                        <button type="button" @click="detailQuantity = Math.max(1, detailQuantity - 1)" class="grid h-10 w-10 place-items-center rounded-xl text-xl text-bordo transition hover:bg-blush" aria-label="Restar cantidad">−</button>
+                        <output class="w-10 text-center text-sm font-bold text-ink" x-text="detailQuantity" aria-live="polite"></output>
+                        <button type="button" @click="detailQuantity = Math.min(50, detailQuantity + 1)" class="grid h-10 w-10 place-items-center rounded-xl text-xl text-bordo transition hover:bg-blush" aria-label="Sumar cantidad">+</button>
+                    </div>
+                </div>
+                <label class="block">
+                    <span class="form-label flex items-center gap-2"><svg class="h-4 w-4 text-rosa-viejo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5v-8Z"/><path d="M8 8h8M8 11h5"/></svg> Nota <span class="font-normal normal-case tracking-normal text-ink/40">(opcional)</span></span>
+                    <textarea maxlength="500" rows="2" x-model="detailNote" class="form-input mt-2 min-h-20 resize-none rounded-2xl border-bordo/10 bg-white/80 leading-6 placeholder:text-ink/35" placeholder="Mensaje, colores o algún detalle especial"></textarea>
+                </label>
             </div>
             <button type="button" @click="addSelectedToCart()" :disabled="!selectedSize || detailQuantity < 1 || detailQuantity > 50" class="btn-primary mt-6 w-full justify-center disabled:cursor-not-allowed disabled:opacity-40">Agregar al carrito <span aria-hidden="true">+</span></button>
         </div>

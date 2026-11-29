@@ -22,6 +22,13 @@ test('the home includes the most ordered section and links to the full catalog',
         ->assertSee('categoria-cookies', false)
         ->assertSee('Todos los')
         ->assertSee('Choco & dulce');
+
+    $product = Product::query()->where('active', true)->where('is_custom', false)->firstOrFail();
+
+    $this->get(route('catalog.products.show', ['product' => $product->slug]))
+        ->assertOk()
+        ->assertSee('selectedSize =', false)
+        ->assertSee('Agregar al carrito');
 });
 
 test('the most ordered section ranks products by non-cancelled quantities', function () {

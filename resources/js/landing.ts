@@ -448,11 +448,13 @@ Alpine.data(
             }
         },
 
-        openProduct(productId: number) {
+        openProduct(productId: number, sizeId = 0) {
             this.selectedProduct = this.productFor(productId) || null;
-            this.selectedSize = this.selectedProduct?.sizes[0]?.id || 0;
-            this.detailQuantity = 1;
-            this.detailNote = '';
+            this.selectedSize = sizeId;
+            if (!sizeId) {
+                this.detailQuantity = 1;
+                this.detailNote = '';
+            }
         },
 
         closeProduct() {
