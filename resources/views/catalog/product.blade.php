@@ -103,7 +103,11 @@
 
                     <div class="absolute right-5 top-5 z-20 sm:right-8 sm:top-8">
                         <button type="button" @click="infoOpen = !infoOpen" :aria-expanded="infoOpen.toString()" aria-label="Información del producto" class="grid h-9 w-9 place-items-center rounded-full border border-bordo/15 bg-white text-sm font-bold text-bordo transition hover:border-bordo/35 hover:bg-blush focus-visible:ring-2 focus-visible:ring-bordo">
-                            <span class="font-display" aria-hidden="true">i</span>
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 11v5" />
+                                <path d="M12 8h.01" />
+                            </svg>
                         </button>
                         <div x-show="infoOpen" x-cloak x-transition @click.outside="infoOpen = false" class="absolute right-0 top-11 z-20 max-h-[min(70vh,30rem)] w-[min(20rem,calc(100vw-3rem))] overflow-y-auto rounded-[1.5rem] border border-bordo/10 bg-crema p-5 text-sm leading-6 text-ink/70 shadow-2xl">
                             <div class="flex items-center justify-between gap-3 border-b border-bordo/10 pb-3">
