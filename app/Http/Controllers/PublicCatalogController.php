@@ -53,29 +53,8 @@ class PublicCatalogController extends Controller
     public function product(Product $product): View
     {
         abort_unless($product->active && ! $product->is_custom, 404);
-        $product->load(['category', 'sizes', 'ingredients', 'allergens', 'colors']);
+        $product->load(['category', 'sizes', 'toppings', 'ingredients', 'allergens', 'colors']);
 
-        $catalog = [[
-            'id' => $product->id,
-            'name' => $product->name,
-            'image' => product_image_url($product->image),
-            'category' => $product->category->name,
-            'short_description' => $product->short_description,
-            'description' => $product->description,
-            'storage_instructions' => $product->storage_instructions,
-            'lead_time_hours' => $product->lead_time_hours,
-            'sizes' => $product->sizes->map(fn ($size): array => [
-                'id' => $size->id,
-                'label' => $size->label,
-                'price' => $size->price,
-            ])->values(),
-            'ingredients' => $product->ingredients->map(fn ($ingredient): array => [
-                'name' => $ingredient->name,
-                'origin' => $ingredient->origin,
-            ])->values(),
-            'allergens' => $product->allergens->pluck('name')->values(),
-        ]];
-
-        return view('catalog.product', compact('product', 'catalog'));
+        return view('catalog.product', compact('product'));
     }
 }

@@ -13,6 +13,7 @@
         'ingredients_text' => old('ingredients_text', $product?->ingredients?->pluck('name')->implode("\n") ?? ''),
         'sizes' => old('sizes', $product?->sizes?->map(fn ($size) => ['id' => $size->id, 'label' => $size->label, 'price' => $size->price])->values()->all() ?: [['id' => '', 'label' => '', 'price' => '']]),
         'colors' => old('colors', $product?->colors?->map(fn ($color) => ['id' => $color->id, 'name' => $color->name, 'hex' => $color->hex])->values()->all() ?? []),
+        'toppings' => old('toppings', $product?->toppings?->map(fn ($topping) => ['id' => $topping->id, 'name' => $topping->name, 'price' => $topping->price])->values()->all() ?? []),
         'allergen_ids' => old('allergens', $product?->allergens?->pluck('id')->all() ?? []),
     ];
 @endphp
@@ -115,6 +116,24 @@
                                 </div>
                             </template>
                             <p x-show="colors.length === 0" class="text-xs text-[#263238]/45">Todavía no agregaste ningún color.</p>
+                        </div>
+                    </section>
+
+                    <section class="rounded-[1.5rem] border border-[#263238]/10 bg-white p-6 shadow-[0_8px_24px_rgba(38,50,56,0.06)] sm:p-8">
+                        <div class="flex flex-col justify-between gap-3 border-b border-[#263238]/10 pb-5 sm:flex-row sm:items-end">
+                            <div><p class="text-xs font-bold uppercase tracking-[0.14em] text-[#64747A]">Opcional</p><h2 class="mt-1 text-xl font-bold text-[#263238]">Toppings / extras</h2><p class="mt-2 text-sm leading-6 text-[#263238]/60">Agregados que el cliente puede sumar al pedir (por ejemplo, frutillas sobre un cheesecake). El precio se suma a cada unidad; poné 0 si no tiene costo.</p></div>
+                            <button type="button" @click="addTopping()" class="rounded-xl bg-[#E9EFF0] px-4 py-2.5 text-sm font-bold text-[#263238] hover:bg-[#D8E2E4]">+ Agregar topping</button>
+                        </div>
+                        <div class="mt-5 space-y-3">
+                            <template x-for="(topping, index) in toppings" :key="topping.uid">
+                                <div class="grid gap-3 rounded-2xl bg-[#F5F1EC] p-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
+                                    <input type="hidden" :name="`toppings[${index}][id]`" x-model="topping.id">
+                                    <label class="field-label">Nombre<input x-model="topping.name" :name="`toppings[${index}][name]`" required maxlength="80" class="field-input" placeholder="Frutillas frescas"></label>
+                                    <label class="field-label">Precio extra ($)<input x-model="topping.price" :name="`toppings[${index}][price]`" required type="number" min="0" step="1" class="field-input" placeholder="0"></label>
+                                    <button type="button" @click="removeTopping(index)" class="rounded-xl px-3 py-3 text-sm font-bold text-[#A85C22] hover:bg-[#FFF1EE]">Quitar</button>
+                                </div>
+                            </template>
+                            <p x-show="toppings.length === 0" class="text-xs text-[#263238]/45">Este producto no tiene toppings. Si no los necesita, dejalo vacío.</p>
                         </div>
                     </section>
                 </div>

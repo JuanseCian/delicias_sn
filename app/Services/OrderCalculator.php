@@ -6,7 +6,9 @@ use App\Models\DiscountCode;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductSize;
+use App\Models\ProductTopping;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
@@ -14,7 +16,7 @@ class OrderCalculator
 {
     /**
      * @param  array<int, array<string, mixed>>  $items
-     * @return Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, quantity: int, note: ?string, unit_price: int, total: int}>
+     * @return Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}>
      */
     public function resolveItems(array $items): Collection
     {
@@ -24,7 +26,8 @@ class OrderCalculator
             $product = Product::with('category')
                 ->where('active', true)
                 ->where('is_custom', false)
-                ->find($productId);
+                ->whereKey($productId)
+                ->first();
             $size = ProductSize::query()
                 ->where('id', $productSizeId)
                 ->where('product_id', $productId)
@@ -39,16 +42,32 @@ class OrderCalculator
                 ]);
             }
 
+            $toppingIds = array_values(array_unique(array_map(intval(...), (array) ($item['topping_ids'] ?? []))));
+            $toppings = ProductTopping::query()
+                ->where('product_id', $product->id)
+                ->whereIn('id', $toppingIds)
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+
+            if ($toppings->count() !== count($toppingIds)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Uno de los toppings elegidos para '.$product->name.' ya no está disponible. Volvé a agregarlo al carrito.',
+                ]);
+            }
+
             $quantity = (int) $item['quantity'];
+            $unitPrice = $size->price + (int) $toppings->sum('price');
 
             return [
                 'product' => $product,
                 'size' => $size,
                 'color' => $color,
+                'toppings' => $toppings,
                 'quantity' => $quantity,
                 'note' => $item['note'] ?? null,
-                'unit_price' => $size->price,
-                'total' => $size->price * $quantity,
+                'unit_price' => $unitPrice,
+                'total' => $unitPrice * $quantity,
             ];
         });
     }
@@ -97,7 +116,7 @@ class OrderCalculator
     }
 
     /**
-     * @param  Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, quantity: int, note: ?string, unit_price: int, total: int}>  $items
+     * @param  Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}>  $items
      * @return array{subtotal: int, discount: int, total: int, deposit: int, balance: int}
      */
     public function totals(Collection $items, ?DiscountCode $discountCode = null): array

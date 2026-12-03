@@ -26,7 +26,7 @@ class WhatsAppMessage
         $lines[] = 'Detalle del pedido:';
 
         foreach ($order->items as $item) {
-            $lines[] = '• '.$item->product->name.' · '.$item->size->label.($item->color ? ' · '.$item->color->name : '').' · x'.$item->quantity.' · '.format_price($item->unit_price * $item->quantity);
+            $lines[] = '• '.$item->product->name.' · '.$item->optionsLabel().' · x'.$item->quantity.' · '.format_price($item->unit_price * $item->quantity);
         }
 
         $lines[] = '';

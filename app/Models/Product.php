@@ -38,6 +38,12 @@ class Product extends Model
         return $this->hasMany(ProductColor::class)->orderBy('sort_order');
     }
 
+    /** @return HasMany<ProductTopping, $this> */
+    public function toppings(): HasMany
+    {
+        return $this->hasMany(ProductTopping::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function ingredients(): BelongsToMany
     {
         return $this->belongsToMany(Ingredient::class, 'product_ingredient');

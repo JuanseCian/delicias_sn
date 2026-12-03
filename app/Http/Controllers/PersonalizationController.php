@@ -35,7 +35,6 @@ class PersonalizationController extends Controller
             'customProducts' => $customProducts,
             'customizerOptions' => $customizerOptions,
             'aiAvailable' => $ai->available(),
-            'catalog' => [],
         ]);
     }
 }

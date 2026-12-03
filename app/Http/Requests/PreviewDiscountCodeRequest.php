@@ -22,6 +22,8 @@ class PreviewDiscountCodeRequest extends FormRequest
             'items.*.product_id' => ['required', 'integer'],
             'items.*.product_size_id' => ['required', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
+            'items.*.topping_ids' => ['nullable', 'array', 'max:30'],
+            'items.*.topping_ids.*' => ['integer', 'distinct'],
         ];
     }
 

@@ -73,6 +73,9 @@
                                         <div class="mt-1 flex flex-wrap gap-1.5 text-xs text-ink/55">
                                             <span class="rounded-full bg-crema px-2 py-1" x-text="sizeFor(item)?.label"></span>
                                             <span x-show="colorFor(item)" class="rounded-full bg-crema px-2 py-1" x-text="colorFor(item)?.name"></span>
+                                            <template x-for="topping in toppingsFor(item)" :key="topping.id">
+                                                <span class="rounded-full bg-blush/70 px-2 py-1 text-bordo" x-text="`+ ${topping.name}`"></span>
+                                            </template>
                                         </div>
                                     </div>
                                     <button type="button" @click="removeItem(item.key)" class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink/40 transition hover:bg-blush hover:text-bordo focus-visible:ring-2 focus-visible:ring-bordo" :aria-label="`Quitar ${productFor(item.product_id)?.name}`">

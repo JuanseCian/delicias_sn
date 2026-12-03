@@ -17,6 +17,7 @@ type Product = {
     storage_instructions?: string;
     lead_time_hours?: number;
     sizes: ProductSizeOption[];
+    toppings?: ProductToppingOption[];
     ingredients?: { name: string; origin: string }[];
     allergens?: string[];
 };
@@ -27,10 +28,17 @@ type ProductSizeOption = {
     price: number;
 };
 
+type ProductToppingOption = {
+    id: number;
+    name: string;
+    price: number;
+};
+
 type CartItem = {
     key: string;
     product_id: number;
     product_size_id: number;
+    topping_ids: number[];
     quantity: number;
     note: string;
 };
@@ -56,7 +64,9 @@ const cartItemKey = (
     productId: number,
     sizeId: number,
     note: string,
-): string => `${productId}-${sizeId}-${encodeURIComponent(note.toLowerCase())}`;
+    toppingIds: number[] = [],
+): string =>
+    `${productId}-${sizeId}-${[...toppingIds].sort((a, b) => a - b).join('.')}-${encodeURIComponent(note.toLowerCase())}`;
 
 const defaultTimeSlots: TimeSlots = {
     weekday: ['13 a 15 h', '15 a 18 h', '18 a 20 h'],
@@ -178,6 +188,7 @@ Alpine.data(
         filter: 'all',
         selectedProduct: null as Product | null,
         selectedSize: 0,
+        selectedToppings: [] as number[],
         detailQuantity: 1,
         detailNote: '',
         checkout: {
@@ -222,6 +233,21 @@ Alpine.data(
                               typeof item.note === 'string'
                                   ? item.note.trim()
                                   : '';
+                          const availableToppingIds = new Set(
+                              (product.toppings ?? []).map(
+                                  (topping: ProductToppingOption) => topping.id,
+                              ),
+                          );
+                          const toppingIds = [
+                              ...new Set(
+                                  (Array.isArray(item.topping_ids)
+                                      ? item.topping_ids
+                                      : []
+                                  ).map(Number),
+                              ),
+                          ]
+                              .filter((id) => availableToppingIds.has(id))
+                              .sort((a, b) => a - b);
 
                           return [
                               {
@@ -229,9 +255,11 @@ Alpine.data(
                                       productId,
                                       productSizeId,
                                       note,
+                                      toppingIds,
                                   ),
                                   product_id: productId,
                                   product_size_id: productSizeId,
+                                  topping_ids: toppingIds,
                                   quantity: Math.min(
                                       50,
                                       Math.max(1, Number(item.quantity) || 1),
@@ -413,6 +441,7 @@ Alpine.data(
                         items: this.cart.map((item: CartItem) => ({
                             product_id: item.product_id,
                             product_size_id: item.product_size_id,
+                            topping_ids: item.topping_ids ?? [],
                             quantity: item.quantity,
                         })),
                     }),
@@ -517,8 +546,58 @@ Alpine.data(
             return undefined;
         },
 
+        toppingsFor(item: { product_id: number; topping_ids?: number[] }) {
+            const ids = item.topping_ids ?? [];
+
+            return (this.productFor(item.product_id)?.toppings ?? []).filter(
+                (topping: ProductToppingOption) => ids.includes(topping.id),
+            );
+        },
+
+        toppingsLabel(item: { product_id: number; topping_ids?: number[] }) {
+            const names = this.toppingsFor(item).map(
+                (topping: ProductToppingOption) => topping.name,
+            );
+
+            return names.length ? `Con ${names.join(', ')}` : '';
+        },
+
+        unitPrice(item: {
+            product_id: number;
+            product_size_id: number;
+            topping_ids?: number[];
+        }) {
+            const toppingsPrice = this.toppingsFor(item).reduce(
+                (total: number, topping: ProductToppingOption) =>
+                    total + topping.price,
+                0,
+            );
+
+            return (this.sizeFor(item)?.price || 0) + toppingsPrice;
+        },
+
         itemTotal(item: CartItem) {
-            return (this.sizeFor(item)?.price || 0) * item.quantity;
+            return this.unitPrice(item) * item.quantity;
+        },
+
+        toggleTopping(toppingId: number) {
+            this.selectedToppings = this.selectedToppings.includes(toppingId)
+                ? this.selectedToppings.filter((id: number) => id !== toppingId)
+                : [...this.selectedToppings, toppingId];
+        },
+
+        get detailTotal() {
+            if (!this.selectedProduct || !this.selectedSize) {
+                return 0;
+            }
+
+            return (
+                this.unitPrice({
+                    product_id: this.selectedProduct.id,
+                    product_size_id: this.selectedSize,
+                    topping_ids: this.selectedToppings,
+                }) * this.detailQuantity
+            );
         },
 
         persist() {
@@ -576,6 +655,7 @@ Alpine.data(
             if (!sizeId) {
                 this.detailQuantity = 1;
                 this.detailNote = '';
+                this.selectedToppings = [];
             }
         },
 
@@ -591,10 +671,17 @@ Alpine.data(
             });
             if (!size || this.detailQuantity > 50) return;
             const note = this.detailNote.trim();
+            const toppingIds = this.toppingsFor({
+                product_id: this.selectedProduct.id,
+                topping_ids: this.selectedToppings,
+            })
+                .map((topping: ProductToppingOption) => topping.id)
+                .sort((a: number, b: number) => a - b);
             const key = cartItemKey(
                 this.selectedProduct.id,
                 this.selectedSize,
                 note,
+                toppingIds,
             );
             const existing = this.cart.find(
                 (item: CartItem) => item.key === key,
@@ -609,6 +696,7 @@ Alpine.data(
                     key,
                     product_id: this.selectedProduct.id,
                     product_size_id: this.selectedSize,
+                    topping_ids: toppingIds,
                     quantity: this.detailQuantity,
                     note,
                 });
@@ -704,7 +792,8 @@ Alpine.data(
                     const product = this.productFor(item.product_id);
                     const size = this.sizeFor(item);
                     const note = item.note ? ` · Nota: ${item.note}` : '';
-                    return `• ${product?.name} · ${size?.label} · x${item.quantity}${note}`;
+                    const toppings = this.toppingsLabel(item);
+                    return `• ${product?.name} · ${size?.label}${toppings ? ` · ${toppings}` : ''} · x${item.quantity}${note}`;
                 }),
                 '',
                 ...(this.discountAmount > 0
@@ -757,6 +846,13 @@ type EditorSize = {
     uid?: string;
 };
 
+type EditorTopping = {
+    id?: number | string;
+    name: string;
+    price: number | string;
+    uid?: string;
+};
+
 type EditorColor = {
     id?: number | string;
     name: string;
@@ -785,6 +881,10 @@ Alpine.data('productEditor', (initial: Record<string, any> = {}) => ({
     colors: (initial.colors || []).map((color: EditorColor, index: number) => ({
         ...color,
         uid: color.uid || `color-${index}-${Date.now()}`,
+    })),
+    toppings: (initial.toppings || []).map((topping: EditorTopping, index: number) => ({
+        ...topping,
+        uid: topping.uid || `topping-${index}-${Date.now()}`,
     })),
     allergen_ids: initial.allergen_ids || [],
 
@@ -838,6 +938,18 @@ Alpine.data('productEditor', (initial: Record<string, any> = {}) => ({
 
     removeColor(index: number) {
         this.colors.splice(index, 1);
+    },
+
+    addTopping() {
+        this.toppings.push({
+            name: '',
+            price: '',
+            uid: `topping-${Date.now()}`,
+        });
+    },
+
+    removeTopping(index: number) {
+        this.toppings.splice(index, 1);
     },
 
 }));

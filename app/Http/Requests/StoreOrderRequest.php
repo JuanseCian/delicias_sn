@@ -51,6 +51,8 @@ class StoreOrderRequest extends FormRequest
             'items.*.color_id' => ['nullable', 'integer', 'exists:product_colors,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:50'],
             'items.*.note' => ['nullable', 'string', 'max:240'],
+            'items.*.topping_ids' => ['nullable', 'array', 'max:30'],
+            'items.*.topping_ids.*' => ['integer', 'distinct'],
             'customer_name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:40'],
             'whatsapp_consent' => ['accepted'],

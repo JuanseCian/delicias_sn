@@ -15,7 +15,7 @@ class OrderAdminController extends Controller
     public function index(WhatsAppMessage $whatsAppMessage): View
     {
         $orders = Order::query()
-            ->with(['items.product', 'items.size', 'items.color', 'review'])
+            ->with(['items.product', 'items.size', 'items.color', 'items.toppings', 'review'])
             ->latest()
             ->get();
 

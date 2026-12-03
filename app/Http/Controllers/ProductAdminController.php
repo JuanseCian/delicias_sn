@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductSize;
+use App\Models\ProductTopping;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,7 @@ class ProductAdminController extends Controller
             $product = Product::create($this->productAttributes($data));
             $this->saveVariants($product, $data);
             $this->saveColors($product, $data);
+            $this->saveToppings($product, $data);
             $this->saveRelations($product, $data);
             $this->saveImage($request, $product);
 
@@ -49,7 +51,7 @@ class ProductAdminController extends Controller
 
     public function edit(Product $product): View
     {
-        $product->load(['sizes', 'ingredients', 'allergens', 'colors']);
+        $product->load(['sizes', 'ingredients', 'allergens', 'colors', 'toppings']);
 
         return view('private.products.form', $this->formData($product));
     }
@@ -62,6 +64,7 @@ class ProductAdminController extends Controller
             $product->update($this->productAttributes($data, $product));
             $this->saveVariants($product, $data);
             $this->saveColors($product, $data);
+            $this->saveToppings($product, $data);
             $this->saveRelations($product, $data);
             $this->saveImage($request, $product);
         });
@@ -113,6 +116,10 @@ class ProductAdminController extends Controller
             'colors.*.id' => ['nullable', 'integer', 'exists:product_colors,id'],
             'colors.*.name' => ['required', 'string', 'max:60'],
             'colors.*.hex' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'toppings' => ['nullable', 'array', 'max:30'],
+            'toppings.*.id' => ['nullable', 'integer'],
+            'toppings.*.name' => ['required', 'string', 'max:80'],
+            'toppings.*.price' => ['required', 'integer', 'min:0', 'max:99999999'],
             'ingredients_text' => ['nullable', 'string', 'max:2000'],
             'allergens' => ['nullable', 'array'],
             'allergens.*' => ['integer', 'exists:allergens,id'],
@@ -121,6 +128,10 @@ class ProductAdminController extends Controller
             'sizes.*.label.required' => 'Cada tamaño necesita un nombre.',
             'sizes.*.price.required' => 'Cada tamaño necesita un precio.',
             'colors.*.hex.regex' => 'Elegí un color válido.',
+            'toppings.max' => 'Podés cargar hasta 30 toppings por producto.',
+            'toppings.*.name.required' => 'Cada topping necesita un nombre.',
+            'toppings.*.price.required' => 'Cada topping necesita un precio (puede ser 0).',
+            'toppings.*.price.min' => 'El precio del topping no puede ser negativo.',
             'image.max' => 'La imagen no puede pesar más de 5 MB.',
         ]);
 
@@ -213,6 +224,30 @@ class ProductAdminController extends Controller
                     $color->delete();
                 }
             });
+    }
+
+    /**
+     * Los pedidos guardan una copia de cada topping, así que los que se quitan se pueden borrar sin afectar el historial.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function saveToppings(Product $product, array $data): void
+    {
+        $toppingIds = [];
+        foreach (array_values($data['toppings'] ?? []) as $index => $toppingData) {
+            $topping = ! empty($toppingData['id'])
+                ? ProductTopping::whereKey($toppingData['id'])->where('product_id', $product->id)->first()
+                : null;
+            $topping ??= new ProductTopping(['product_id' => $product->id]);
+            $topping->fill([
+                'name' => trim($toppingData['name']),
+                'price' => $toppingData['price'],
+                'sort_order' => $index,
+            ])->save();
+            $toppingIds[] = $topping->id;
+        }
+
+        ProductTopping::where('product_id', $product->id)->whereNotIn('id', $toppingIds)->delete();
     }
 
     /** @param array<string, mixed> $data */

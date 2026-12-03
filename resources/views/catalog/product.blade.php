@@ -86,11 +86,27 @@
                                         </button>
                                     @endforeach
                                 </div>
+                                @if ($product->toppings->isNotEmpty())
+                                    <div class="mt-5 border-t border-bordo/10 pt-5">
+                                        <div class="flex items-center justify-between gap-3">
+                                            <div><p class="text-xs font-bold uppercase tracking-[0.12em] text-bordo">Sumale toppings</p><p class="mt-1 text-xs text-ink/50">Podés elegir uno o varios.</p></div>
+                                            <span class="rounded-full bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-ink/50">Opcional</span>
+                                        </div>
+                                        <div class="mt-4 grid gap-2">
+                                            @foreach ($product->toppings as $topping)
+                                                <button type="button" @click="toggleTopping({{ $topping->id }})" :aria-pressed="selectedToppings.includes({{ $topping->id }}).toString()" :class="selectedToppings.includes({{ $topping->id }}) ? 'border-bordo bg-blush shadow-[0_0_0_2px_rgba(107,45,60,0.08)]' : 'border-bordo/10 bg-white hover:border-bordo/35'" class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition focus-visible:ring-2 focus-visible:ring-bordo">
+                                                    <span class="flex items-center gap-3"><span :class="selectedToppings.includes({{ $topping->id }}) ? 'border-bordo bg-bordo text-white' : 'border-bordo/25 bg-white text-transparent'" class="grid h-5 w-5 place-items-center rounded-md border text-xs" aria-hidden="true">✓</span><span class="text-sm font-semibold text-ink/75">{{ $topping->name }}</span></span>
+                                                    <strong class="text-sm text-bordo">{{ $topping->price > 0 ? '+ '.format_price($topping->price) : 'Sin cargo' }}</strong>
+                                                </button>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
                                 <div class="mt-5 grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
                                     <div><span class="form-label">Cantidad</span><div class="mt-2 flex h-12 items-center rounded-2xl border border-bordo/10 bg-white p-1"><button type="button" @click="detailQuantity = Math.max(1, detailQuantity - 1)" class="grid h-10 w-10 place-items-center rounded-xl text-xl text-bordo transition hover:bg-blush" aria-label="Restar cantidad">−</button><output class="w-10 text-center text-sm font-bold text-ink" x-text="detailQuantity" aria-live="polite"></output><button type="button" @click="detailQuantity = Math.min(50, detailQuantity + 1)" class="grid h-10 w-10 place-items-center rounded-xl text-xl text-bordo transition hover:bg-blush" aria-label="Sumar cantidad">+</button></div></div>
                                     <label class="block"><span class="form-label flex items-center gap-2"><svg class="h-4 w-4 text-rosa-viejo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5v-8Z"/><path d="M8 8h8M8 11h5"/></svg> Nota <span class="font-normal normal-case tracking-normal text-ink/40">(opcional)</span></span><textarea maxlength="500" rows="2" x-model="detailNote" class="form-input mt-2 min-h-20 resize-none rounded-2xl border-bordo/10 bg-white/80 leading-6 placeholder:text-ink/35" placeholder="Mensaje, colores o algún detalle especial"></textarea></label>
                                 </div>
-                                <button type="button" @click="openProduct({{ $product->id }}, selectedSize); addSelectedToCart()" :disabled="!selectedSize" class="btn-primary mt-5 w-full justify-center disabled:cursor-not-allowed disabled:opacity-40">Agregar al carrito <span aria-hidden="true">+</span></button>
+                                <button type="button" @click="openProduct({{ $product->id }}, selectedSize); addSelectedToCart()" :disabled="!selectedSize" class="btn-primary mt-5 w-full justify-center disabled:cursor-not-allowed disabled:opacity-40">Agregar al carrito <span x-show="selectedSize" x-text="`· ${money(unitPrice({ product_id: {{ $product->id }}, product_size_id: selectedSize, topping_ids: selectedToppings }) * detailQuantity)}`"></span> <span aria-hidden="true">+</span></button>
                             </div>
                         </div>
                     </div>

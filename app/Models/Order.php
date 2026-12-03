@@ -70,6 +70,7 @@ class Order extends Model
         return $this->belongsTo(DiscountCode::class);
     }
 
+    /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);

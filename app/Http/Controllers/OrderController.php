@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Order;
-use App\Models\Product;
+use App\Models\ProductTopping;
 use App\Services\OrderCalculator;
 use App\Services\WhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
@@ -15,19 +15,7 @@ class OrderController extends Controller
 {
     public function checkout(): View
     {
-        $products = Product::with(['category', 'sizes'])
-            ->where('active', true)
-            ->where('is_custom', false)
-            ->get();
-        $catalog = $products->map(fn (Product $product): array => [
-            'id' => $product->id,
-            'name' => $product->name,
-            'image' => product_image_url($product->image),
-            'category' => $product->category->name,
-            'sizes' => $product->sizes->map(fn ($size): array => ['id' => $size->id, 'label' => $size->label, 'price' => $size->price])->values(),
-        ])->values();
-
-        return view('checkout', compact('catalog'));
+        return view('checkout');
     }
 
     public function store(StoreOrderRequest $request, OrderCalculator $calculator): RedirectResponse
@@ -64,7 +52,7 @@ class OrderController extends Controller
             ]);
 
             foreach ($items as $item) {
-                $order->items()->create([
+                $orderItem = $order->items()->create([
                     'product_id' => $item['product']->id,
                     'product_size_id' => $item['size']->id,
                     'product_color_id' => $item['color']?->id,
@@ -72,6 +60,12 @@ class OrderController extends Controller
                     'unit_price' => $item['unit_price'],
                     'note' => $item['note'],
                 ]);
+
+                $orderItem->toppings()->createMany($item['toppings']->map(fn (ProductTopping $topping): array => [
+                    'product_topping_id' => $topping->id,
+                    'name' => $topping->name,
+                    'price' => $topping->price,
+                ])->all());
             }
 
             return $order;
@@ -82,7 +76,7 @@ class OrderController extends Controller
 
     public function confirmed(string $token, WhatsAppMessage $whatsAppMessage): View
     {
-        $order = Order::with(['items.product', 'items.size', 'items.color'])->where('access_token', $token)->firstOrFail();
+        $order = Order::with(['items.product', 'items.size', 'items.color', 'items.toppings'])->where('access_token', $token)->firstOrFail();
 
         return view('orders.confirmed', [
             'order' => $order,

@@ -17,6 +17,17 @@
                     </template>
                 </div>
             </div>
+            <div x-show="selectedProduct?.toppings?.length" class="mt-6">
+                <p class="text-xs font-bold uppercase tracking-[0.12em] text-bordo">Sumale toppings <span class="font-normal normal-case tracking-normal text-ink/40">(opcional)</span></p>
+                <div class="mt-3 grid gap-2">
+                    <template x-for="topping in (selectedProduct?.toppings || [])" :key="topping.id">
+                        <button type="button" @click="toggleTopping(topping.id)" :aria-pressed="selectedToppings.includes(topping.id).toString()" :class="selectedToppings.includes(topping.id) ? 'border-bordo bg-blush' : 'border-bordo/10 bg-white'" class="flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition focus-visible:ring-2 focus-visible:ring-bordo">
+                            <span class="flex items-center gap-3"><span :class="selectedToppings.includes(topping.id) ? 'border-bordo bg-bordo text-white' : 'border-bordo/25 bg-white text-transparent'" class="grid h-5 w-5 place-items-center rounded-md border text-xs" aria-hidden="true">✓</span><span class="text-sm" x-text="topping.name"></span></span>
+                            <strong class="text-sm text-bordo" x-text="topping.price > 0 ? `+ ${money(topping.price)}` : 'Sin cargo'"></strong>
+                        </button>
+                    </template>
+                </div>
+            </div>
             <div class="mt-6 grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
                 <div>
                     <span class="form-label">Cantidad</span>
@@ -31,7 +42,7 @@
                     <textarea maxlength="500" rows="2" x-model="detailNote" class="form-input mt-2 min-h-20 resize-none rounded-2xl border-bordo/10 bg-white/80 leading-6 placeholder:text-ink/35" placeholder="Mensaje, colores o algún detalle especial"></textarea>
                 </label>
             </div>
-            <button type="button" @click="addSelectedToCart()" :disabled="!selectedSize || detailQuantity < 1 || detailQuantity > 50" class="btn-primary mt-6 w-full justify-center disabled:cursor-not-allowed disabled:opacity-40">Agregar al carrito <span aria-hidden="true">+</span></button>
+            <button type="button" @click="addSelectedToCart()" :disabled="!selectedSize || detailQuantity < 1 || detailQuantity > 50" class="btn-primary mt-6 w-full justify-center disabled:cursor-not-allowed disabled:opacity-40">Agregar al carrito <span x-show="detailTotal > 0" x-text="`· ${money(detailTotal)}`"></span> <span aria-hidden="true">+</span></button>
         </div>
     </div>
 </div>
