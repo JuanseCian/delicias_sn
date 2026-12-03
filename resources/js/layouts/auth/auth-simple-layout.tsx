@@ -43,8 +43,9 @@ export default function AuthSimpleLayout({
                         {children}
                     </div>
                     <Link
-                        href={home()}
+                        href={home.url()}
                         className="text-center text-xs font-semibold tracking-[0.14em] text-[#6B2D3C]/60 uppercase transition hover:text-[#6B2D3C]"
+                        data-test="return-home-button"
                     >
                         ← Volver a la página
                     </Link>

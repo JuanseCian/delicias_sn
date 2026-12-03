@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { preview as previewDiscountCode } from '@/routes/discount-codes';
 
 declare global {
     interface Window {
@@ -32,6 +33,14 @@ type CartItem = {
     product_size_id: number;
     quantity: number;
     note: string;
+};
+
+type AppliedDiscount = {
+    code: string;
+    label: string;
+    type: 'porcentaje' | 'monto_fijo';
+    value: number;
+    minimum_subtotal: number;
 };
 
 type TimeSlots = {
@@ -179,8 +188,12 @@ Alpine.data(
             delivery_date: '',
             time_slot: '13 a 15 h',
             notes: '',
+            discount_code: '',
             ...initialCheckout,
         },
+        appliedDiscount: null as AppliedDiscount | null,
+        discountError: '',
+        discountLoading: false,
         formErrors: {} as Record<string, string>,
         dateError: '',
 
@@ -248,6 +261,10 @@ Alpine.data(
                 this.persist();
             } catch {
                 this.cart = [];
+            }
+
+            if (this.checkout.discount_code && this.cart.length) {
+                this.applyDiscount();
             }
 
             this.$watch('cartOpen', (open: boolean) => {
@@ -328,6 +345,111 @@ Alpine.data(
                 (total: number, item: CartItem) => total + this.itemTotal(item),
                 0,
             );
+        },
+
+        get discountWarning() {
+            if (
+                !this.appliedDiscount ||
+                this.subtotal >= this.appliedDiscount.minimum_subtotal
+            ) {
+                return '';
+            }
+
+            return `El código ${this.appliedDiscount.code} aplica a compras desde ${money(this.appliedDiscount.minimum_subtotal)}.`;
+        },
+
+        get discountAmount() {
+            const discount = this.appliedDiscount;
+
+            if (!discount || this.discountWarning) {
+                return 0;
+            }
+
+            const amount =
+                discount.type === 'porcentaje'
+                    ? Math.floor((this.subtotal * Math.min(discount.value, 100)) / 100)
+                    : discount.value;
+
+            return Math.min(amount, this.subtotal);
+        },
+
+        get orderTotal() {
+            return this.subtotal - this.discountAmount;
+        },
+
+        get orderDeposit() {
+            return Math.ceil(this.orderTotal / 2);
+        },
+
+        async applyDiscount() {
+            const code = this.checkout.discount_code.trim().toUpperCase();
+            this.discountError = '';
+
+            if (!code) {
+                this.discountError = 'Escribí un código de descuento.';
+                return;
+            }
+
+            if (!this.cart.length) {
+                this.discountError = 'Agregá productos antes de aplicar un código.';
+                return;
+            }
+
+            this.discountLoading = true;
+
+            try {
+                const response = await fetch(previewDiscountCode().url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN':
+                            document
+                                .querySelector('meta[name="csrf-token"]')
+                                ?.getAttribute('content') ?? '',
+                    },
+                    body: JSON.stringify({
+                        code,
+                        items: this.cart.map((item: CartItem) => ({
+                            product_id: item.product_id,
+                            product_size_id: item.product_size_id,
+                            quantity: item.quantity,
+                        })),
+                    }),
+                });
+                const payload = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    this.appliedDiscount = null;
+                    this.discountError =
+                        response.status === 429
+                            ? 'Hiciste muchos intentos. Esperá un minuto y probá de nuevo.'
+                            : (payload?.errors?.discount_code?.[0] ??
+                              payload?.errors?.code?.[0] ??
+                              payload?.errors?.items?.[0] ??
+                              'No pudimos validar el código. Probá de nuevo.');
+                    return;
+                }
+
+                this.appliedDiscount = {
+                    code: payload.code,
+                    label: payload.label,
+                    type: payload.type,
+                    value: Number(payload.value),
+                    minimum_subtotal: Number(payload.minimum_subtotal),
+                };
+                this.checkout.discount_code = payload.code;
+            } catch {
+                this.discountError = 'No pudimos validar el código. Revisá tu conexión y probá de nuevo.';
+            } finally {
+                this.discountLoading = false;
+            }
+        },
+
+        removeDiscount() {
+            this.appliedDiscount = null;
+            this.discountError = '';
+            this.checkout.discount_code = '';
         },
 
         get detailMaxQuantity() {
@@ -555,6 +677,10 @@ Alpine.data(
                 this.formErrors.address = 'Completá la dirección para coordinar el envío.';
             }
 
+            if (this.discountWarning) {
+                this.formErrors.discount_code = `${this.discountWarning} Quitalo o sumá productos para continuar.`;
+            }
+
             if (!this.checkout.delivery_date) {
                 this.formErrors.delivery_date = 'Elegí una fecha para tu pedido.';
             } else if (!this.validateDate()) {
@@ -581,7 +707,13 @@ Alpine.data(
                     return `• ${product?.name} · ${size?.label} · x${item.quantity}${note}`;
                 }),
                 '',
-                `Total: ${money(this.subtotal)}`,
+                ...(this.discountAmount > 0
+                    ? [
+                          `Subtotal: ${money(this.subtotal)}`,
+                          `Descuento (${this.appliedDiscount?.code}): -${money(this.discountAmount)}`,
+                      ]
+                    : []),
+                `Total: ${money(this.orderTotal)}`,
             ];
 
             if (this.checkout.customer_name) {

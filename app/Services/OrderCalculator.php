@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DiscountCode;
 use App\Models\Product;
 use App\Models\ProductColor;
 use App\Models\ProductSize;
@@ -13,7 +14,7 @@ class OrderCalculator
 {
     /**
      * @param  array<int, array<string, mixed>>  $items
-     * @return Collection<int, array{product: Product, size: ProductSize, quantity: int, note: ?string, unit_price: int, total: int}>
+     * @return Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, quantity: int, note: ?string, unit_price: int, total: int}>
      */
     public function resolveItems(array $items): Collection
     {
@@ -68,18 +69,50 @@ class OrderCalculator
     }
 
     /**
-     * @param  Collection<int, array{total: int}>  $items
-     * @return array{subtotal: int, deposit: int, balance: int}
+     * Busca un código de descuento y verifica que aplique al subtotal.
+     * Con $lockForUpdate bloquea la fila para que el límite de usos no se supere en pedidos simultáneos.
+     *
+     * @throws ValidationException
      */
-    public function totals(Collection $items): array
+    public function resolveDiscountCode(?string $code, int $subtotal, bool $lockForUpdate = false): ?DiscountCode
+    {
+        if (blank($code)) {
+            return null;
+        }
+
+        $discountCode = DiscountCode::query()
+            ->where('code', DiscountCode::normalize($code))
+            ->when($lockForUpdate, fn ($query) => $query->lockForUpdate())
+            ->first();
+
+        $reason = $discountCode
+            ? $discountCode->rejectionReasonFor($subtotal)
+            : 'No encontramos ese código de descuento.';
+
+        if ($reason !== null) {
+            throw ValidationException::withMessages(['discount_code' => $reason]);
+        }
+
+        return $discountCode;
+    }
+
+    /**
+     * @param  Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, quantity: int, note: ?string, unit_price: int, total: int}>  $items
+     * @return array{subtotal: int, discount: int, total: int, deposit: int, balance: int}
+     */
+    public function totals(Collection $items, ?DiscountCode $discountCode = null): array
     {
         $subtotal = (int) $items->sum('total');
-        $deposit = (int) ceil($subtotal / 2);
+        $discount = $discountCode?->discountFor($subtotal) ?? 0;
+        $total = $subtotal - $discount;
+        $deposit = (int) ceil($total / 2);
 
         return [
             'subtotal' => $subtotal,
+            'discount' => $discount,
+            'total' => $total,
             'deposit' => $deposit,
-            'balance' => $subtotal - $deposit,
+            'balance' => $total - $deposit,
         ];
     }
 }

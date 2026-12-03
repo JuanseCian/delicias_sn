@@ -17,6 +17,7 @@
             <form method="POST" action="{{ route('orders.store') }}" class="checkout-form rounded-[2rem] bg-white p-5 shadow-card sm:p-8" @submit="if (!validateCheckout()) { $event.preventDefault(); }" novalidate>
                 @csrf
                 <input type="hidden" name="items" :value="JSON.stringify(cart)">
+                <input type="hidden" name="discount_code" :value="appliedDiscount?.code ?? ''">
 
                 @if ($errors->any())
                     <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800" role="alert">
@@ -98,7 +99,33 @@
                     <template x-if="cart.length === 0"><p class="rounded-2xl bg-white/10 p-4 text-sm leading-6 text-crema/70">Tu carrito está vacío. Volvé al catálogo para elegir tus favoritos.</p></template>
                     <template x-for="item in cart" :key="item.key"><div class="flex gap-3 border-b border-white/10 pb-4"><div class="product-thumb product-thumb-dark"><template x-if="productFor(item.product_id)?.image"><img :src="productFor(item.product_id)?.image" :alt="productFor(item.product_id)?.name" class="h-full w-full object-cover"></template><template x-if="!productFor(item.product_id)?.image"><span class="font-script text-xl text-blush/70">♡</span></template></div><div class="min-w-0 flex-1"><p class="font-display text-lg" x-text="productFor(item.product_id)?.name"></p><p class="text-xs text-crema/55" x-text="`${sizeFor(item)?.label} · x${item.quantity}`"></p></div><strong class="text-sm" x-text="money(itemTotal(item))"></strong></div></template>
                 </div>
-                <div class="mt-7 flex justify-between border-t border-white/15 pt-5 text-base font-bold"><span>Total</span><span x-text="money(subtotal)"></span></div>
+                <div x-show="cart.length > 0" class="mt-7 rounded-2xl bg-white/10 p-4">
+                    <template x-if="!appliedDiscount">
+                        <form @submit.prevent="applyDiscount()" novalidate>
+                            <label for="discount-code" class="text-[10px] font-bold uppercase tracking-[0.14em] text-blush">¿Tenés un código de descuento?</label>
+                            <div class="mt-2 flex gap-2">
+                                <input id="discount-code" data-checkout-field="discount_code" x-model="checkout.discount_code" maxlength="40" autocomplete="off" class="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-sm uppercase text-crema placeholder:normal-case placeholder:text-crema/40 focus:border-blush focus:outline-none focus:ring-2 focus:ring-blush/40" placeholder="Ej: CUMPLE15">
+                                <button type="submit" :disabled="discountLoading" class="shrink-0 rounded-full bg-blush px-4 py-2.5 text-xs font-bold uppercase tracking-[0.1em] text-bordo transition hover:bg-white disabled:opacity-60" x-text="discountLoading ? 'Validando…' : 'Aplicar'">Aplicar</button>
+                            </div>
+                        </form>
+                    </template>
+                    <template x-if="appliedDiscount">
+                        <div class="flex items-center justify-between gap-3">
+                            <p class="text-sm"><span class="font-mono font-bold tracking-wide" x-text="appliedDiscount.code"></span> <span class="text-crema/60" x-text="`· ${appliedDiscount.label}`"></span></p>
+                            <button type="button" @click="removeDiscount()" class="text-xs font-bold uppercase tracking-[0.1em] text-blush hover:text-white">Quitar</button>
+                        </div>
+                    </template>
+                    <p x-show="discountError" x-text="discountError" class="mt-2 text-xs font-semibold text-[#F6C1B8]" role="alert"></p>
+                    <p x-show="discountWarning" x-text="discountWarning" class="mt-2 text-xs font-semibold text-[#F6C1B8]" role="alert"></p>
+                    <p x-show="formErrors.discount_code && !discountWarning" x-text="formErrors.discount_code" class="mt-2 text-xs font-semibold text-[#F6C1B8]" role="alert"></p>
+                    @error('discount_code')<p class="mt-2 text-xs font-semibold text-[#F6C1B8]" role="alert" x-show="!appliedDiscount && !discountError">{{ $message }}</p>@enderror
+                </div>
+                <div class="mt-5 space-y-2 border-t border-white/15 pt-5 text-sm">
+                    <div x-show="discountAmount > 0" class="flex justify-between text-crema/70"><span>Subtotal</span><span x-text="money(subtotal)"></span></div>
+                    <div x-show="discountAmount > 0" class="flex justify-between font-semibold text-blush"><span x-text="`Descuento ${appliedDiscount?.code ?? ''}`"></span><span x-text="`− ${money(discountAmount)}`"></span></div>
+                    <div class="flex justify-between text-base font-bold"><span>Total</span><span x-text="money(orderTotal)"></span></div>
+                    <div x-show="cart.length > 0" class="flex justify-between text-xs text-crema/60"><span>Seña para reservar (50%)</span><span x-text="money(orderDeposit)"></span></div>
+                </div>
                 <a href="{{ route('home') }}#catalogo" class="mt-5 block text-center text-xs font-bold uppercase tracking-[0.12em] text-blush hover:text-white">← Seguir mirando productos</a>
             </aside>
         </div>

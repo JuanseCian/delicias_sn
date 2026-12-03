@@ -30,7 +30,12 @@ class WhatsAppMessage
         }
 
         $lines[] = '';
-        $lines[] = 'Total: '.format_price($order->subtotal);
+        if ($order->discount > 0) {
+            $lines[] = 'Subtotal: '.format_price($order->subtotal);
+            $lines[] = 'Descuento ('.$order->discount_code.'): -'.format_price($order->discount);
+        }
+
+        $lines[] = 'Total: '.format_price($order->total);
         $lines[] = 'Seña (50%): '.format_price($order->deposit);
 
         if (filled($order->notes)) {

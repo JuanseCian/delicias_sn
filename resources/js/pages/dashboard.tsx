@@ -9,11 +9,13 @@ import {
     PackagePlus,
     ClipboardList,
     Star,
+    TicketPercent,
     Store,
 } from 'lucide-react';
 import AdjustableGlassDashboard from '@/components/ui/adjustable-glass-dashboard';
 import { create as createProduct, index as productsIndex } from '@/routes/private/products';
 import { index as categoriesIndex } from '@/routes/private/categories';
+import { index as discountCodesIndex } from '@/routes/private/discount-codes';
 import { index as ordersIndex } from '@/routes/private/orders';
 import { index as reviewsIndex } from '@/routes/private/reviews';
 
@@ -167,6 +169,13 @@ export default function Dashboard({ stats }: Props) {
                                     icon={<ClipboardList className="size-4" />}
                                     title="Gestionar pedidos"
                                     detail="Pendientes, entregados y cancelados"
+                                    native
+                                />
+                                <QuickAction
+                                    href={discountCodesIndex().url}
+                                    icon={<TicketPercent className="size-4" />}
+                                    title="Códigos de descuento"
+                                    detail="Promos para compras especiales"
                                     native
                                 />
                                 <QuickAction

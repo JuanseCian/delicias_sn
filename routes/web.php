@@ -5,6 +5,8 @@ use App\Http\Controllers\CakeDesignRequestController;
 use App\Http\Controllers\CategoryAdminController;
 use App\Http\Controllers\CustomizerAdminController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DiscountCodeAdminController;
+use App\Http\Controllers\DiscountCodePreviewController;
 use App\Http\Controllers\FaqController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderAdminController;
@@ -31,6 +33,9 @@ Route::get('/categorias/{category:slug}', [PublicCatalogController::class, 'cate
 Route::get('/productos/{product:slug}', [PublicCatalogController::class, 'product'])->name('catalog.products.show');
 Route::get('/checkout', [OrderController::class, 'checkout'])->name('checkout');
 Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
+Route::post('/descuentos/validar', DiscountCodePreviewController::class)
+    ->middleware('throttle:discount-codes')
+    ->name('discount-codes.preview');
 Route::get('/pedidos/confirmado/{token}', [OrderController::class, 'confirmed'])->name('orders.confirmed');
 Route::post('/valoraciones', [ReviewController::class, 'store'])->middleware('throttle:6,1')->name('reviews.store');
 Route::post('/personalizadas/solicitudes', [CakeDesignRequestController::class, 'store'])
@@ -56,6 +61,10 @@ Route::middleware(['auth', 'verified'])->prefix('gestion-delicias-sn-privada')->
     Route::delete('/categorias/{category}', [CategoryAdminController::class, 'destroy'])->name('categories.destroy');
     Route::get('/pedidos', [OrderAdminController::class, 'index'])->name('orders.index');
     Route::patch('/pedidos/{order}', [OrderAdminController::class, 'update'])->name('orders.update');
+    Route::get('/descuentos', [DiscountCodeAdminController::class, 'index'])->name('discount-codes.index');
+    Route::post('/descuentos', [DiscountCodeAdminController::class, 'store'])->name('discount-codes.store');
+    Route::patch('/descuentos/{discountCode}', [DiscountCodeAdminController::class, 'update'])->name('discount-codes.update');
+    Route::delete('/descuentos/{discountCode}', [DiscountCodeAdminController::class, 'destroy'])->name('discount-codes.destroy');
     Route::get('/personalizadas', [CustomizerAdminController::class, 'index'])->name('customizer.index');
     Route::post('/personalizadas/opciones', [CustomizerAdminController::class, 'store'])->name('customizer.options.store');
     Route::patch('/personalizadas/opciones/{option}', [CustomizerAdminController::class, 'update'])->name('customizer.options.update');

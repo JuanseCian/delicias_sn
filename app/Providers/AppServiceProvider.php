@@ -28,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         RateLimiter::for('custom-design', fn (Request $request): Limit => Limit::perMinute(8)->by($request->ip()));
+        RateLimiter::for('discount-codes', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
     }
 
     /**

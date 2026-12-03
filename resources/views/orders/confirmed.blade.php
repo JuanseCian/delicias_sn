@@ -25,7 +25,7 @@
 
         <div class="mt-10 flex min-h-[34rem] justify-center" data-ticket-confirmation
              data-ticket-id="{{ $order->code }}"
-             data-amount="{{ $order->subtotal }}"
+             data-amount="{{ $order->total }}"
              data-date="{{ $order->created_at->toIso8601String() }}"
              data-card-holder="{{ $order->customer_name }}"
              data-whatsapp-url="{{ $whatsappUrl }}"

@@ -33,9 +33,14 @@ class OrderController extends Controller
     public function store(StoreOrderRequest $request, OrderCalculator $calculator): RedirectResponse
     {
         $items = $calculator->resolveItems($request->validated('items'));
-        $totals = $calculator->totals($items);
 
-        $order = DB::transaction(function () use ($request, $items, $totals): Order {
+        $order = DB::transaction(function () use ($request, $items, $calculator): Order {
+            $discountCode = $calculator->resolveDiscountCode(
+                $request->validated('discount_code'),
+                (int) $items->sum('total'),
+                lockForUpdate: true,
+            );
+            $totals = $calculator->totals($items, $discountCode);
             $year = now()->format('Y');
             $number = Order::whereYear('created_at', $year)->lockForUpdate()->count() + 1;
             $order = Order::create([
@@ -50,6 +55,9 @@ class OrderController extends Controller
                 'time_slot' => $request->validated('time_slot'),
                 'payment_method' => 'whatsapp',
                 'subtotal' => $totals['subtotal'],
+                'discount_code_id' => $discountCode?->id,
+                'discount_code' => $discountCode?->code,
+                'discount' => $totals['discount'],
                 'deposit' => $totals['deposit'],
                 'status' => Order::STATUS_PENDING,
                 'notes' => $request->validated('notes'),

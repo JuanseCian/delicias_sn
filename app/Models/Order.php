@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
-#[Fillable(['code', 'customer_name', 'phone', 'whatsapp_consent_at', 'whatsapp_consent_ip', 'delivery_type', 'address', 'delivery_date', 'time_slot', 'payment_method', 'subtotal', 'deposit', 'status', 'notes'])]
+#[Fillable(['code', 'customer_name', 'phone', 'whatsapp_consent_at', 'whatsapp_consent_ip', 'delivery_type', 'address', 'delivery_date', 'time_slot', 'payment_method', 'subtotal', 'discount_code_id', 'discount_code', 'discount', 'deposit', 'status', 'notes'])]
 #[Hidden(['access_token'])]
 class Order extends Model
 {
@@ -45,10 +47,27 @@ class Order extends Model
         return [
             'delivery_date' => 'date',
             'subtotal' => 'integer',
+            'discount' => 'integer',
             'deposit' => 'integer',
             'review_invite_sent_at' => 'datetime',
             'whatsapp_consent_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Total a pagar: subtotal de productos menos el descuento aplicado.
+     *
+     * @return Attribute<int, never>
+     */
+    protected function total(): Attribute
+    {
+        return Attribute::get(fn (): int => (int) $this->subtotal - (int) $this->discount);
+    }
+
+    /** @return BelongsTo<DiscountCode, $this> */
+    public function discountCode(): BelongsTo
+    {
+        return $this->belongsTo(DiscountCode::class);
     }
 
     public function items(): HasMany

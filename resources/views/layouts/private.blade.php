@@ -16,6 +16,7 @@
             <a href="{{ route('dashboard') }}" class="rounded-lg px-3 py-2 hover:bg-[#F5F1EC] hover:text-[#6B2D3C]">Panel</a>
             <a href="{{ route('private.orders.index') }}" class="rounded-lg px-3 py-2 hover:bg-[#F5F1EC] hover:text-[#6B2D3C]">Pedidos</a>
             <a href="{{ route('private.products.index') }}" class="rounded-lg px-3 py-2 hover:bg-[#F5F1EC] hover:text-[#6B2D3C]">Productos</a>
+            <a href="{{ route('private.discount-codes.index') }}" class="rounded-lg px-3 py-2 hover:bg-[#F5F1EC] hover:text-[#6B2D3C]">Descuentos</a>
             <a href="{{ route('private.reviews.index') }}" class="rounded-lg px-3 py-2 hover:bg-[#F5F1EC] hover:text-[#6B2D3C]">Valoraciones</a>
             <a href="{{ route('private.whatsapp.index') }}" class="rounded-lg bg-[#EAF7EE] px-3 py-2 text-[#1B7F45] hover:bg-[#D9F0E1]">WhatsApp</a>
         </div>

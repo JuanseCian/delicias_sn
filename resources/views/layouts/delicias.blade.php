@@ -75,6 +75,7 @@
     'delivery_date' => old('delivery_date', ''),
     'time_slot' => old('time_slot', '13 a 15 h'),
     'notes' => old('notes', ''),
+    'discount_code' => old('discount_code', ''),
 ]), @js(delicias_time_slots()))" x-init="init()" @delicias-open-product.window="openProduct($event.detail)" class="bg-crema text-ink antialiased">
     <div class="min-h-screen overflow-x-hidden">
         @if ($christmasThemeEnabled)

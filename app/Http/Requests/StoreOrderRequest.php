@@ -70,6 +70,7 @@ class StoreOrderRequest extends FormRequest
             ],
             'time_slot' => ['required', Rule::in($this->availableTimeSlots($this->input('delivery_date')))],
             'notes' => ['nullable', 'string', 'max:500'],
+            'discount_code' => ['nullable', 'string', 'max:40'],
         ];
     }
 
@@ -90,6 +91,7 @@ class StoreOrderRequest extends FormRequest
             'delivery_date.date_format' => 'La fecha de entrega no es válida.',
             'time_slot.required' => 'Elegí una franja horaria.',
             'notes.max' => 'Las notas no pueden superar los 500 caracteres.',
+            'discount_code.max' => 'El código de descuento no es válido.',
         ];
     }
 
