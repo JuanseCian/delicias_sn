@@ -15,7 +15,7 @@ class DiscountCodePreviewController extends Controller
     public function __invoke(PreviewDiscountCodeRequest $request, OrderCalculator $calculator): JsonResponse
     {
         $items = $calculator->resolveItems($request->validated('items'));
-        $discountCode = $calculator->resolveDiscountCode($request->validated('code'), (int) $items->sum('total'));
+        $discountCode = $calculator->resolveDiscountCode($request->validated('code'), $items);
 
         return response()->json([
             'code' => $discountCode->code,

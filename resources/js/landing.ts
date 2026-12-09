@@ -12,6 +12,7 @@ type Product = {
     name: string;
     image: string | null;
     category: string;
+    category_slug?: string;
     short_description?: string;
     description?: string;
     storage_instructions?: string;
@@ -375,12 +376,25 @@ Alpine.data(
             );
         },
 
+        get containsBudines() {
+            return this.cart.some((item: CartItem) => {
+                const product = this.productFor(item.product_id);
+
+                return product?.category_slug === 'budines';
+            });
+        },
+
         get discountWarning() {
             if (
                 !this.appliedDiscount ||
-                this.subtotal >= this.appliedDiscount.minimum_subtotal
+                (this.subtotal >= this.appliedDiscount.minimum_subtotal &&
+                    !this.containsBudines)
             ) {
                 return '';
+            }
+
+            if (this.containsBudines) {
+                return 'Los cupones de descuento no aplican a los budines.';
             }
 
             return `El código ${this.appliedDiscount.code} aplica a compras desde ${money(this.appliedDiscount.minimum_subtotal)}.`;
@@ -420,6 +434,13 @@ Alpine.data(
 
             if (!this.cart.length) {
                 this.discountError = 'Agregá productos antes de aplicar un código.';
+                return;
+            }
+
+            if (this.containsBudines) {
+                this.removeDiscount();
+                this.discountError =
+                    'Los cupones de descuento no aplican a los budines.';
                 return;
             }
 
@@ -700,6 +721,10 @@ Alpine.data(
                     quantity: this.detailQuantity,
                     note,
                 });
+            }
+
+            if (this.containsBudines) {
+                this.removeDiscount();
             }
 
             this.persist();

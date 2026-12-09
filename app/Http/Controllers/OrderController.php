@@ -25,7 +25,7 @@ class OrderController extends Controller
         $order = DB::transaction(function () use ($request, $items, $calculator): Order {
             $discountCode = $calculator->resolveDiscountCode(
                 $request->validated('discount_code'),
-                (int) $items->sum('total'),
+                $items,
                 lockForUpdate: true,
             );
             $totals = $calculator->totals($items, $discountCode);

@@ -100,7 +100,10 @@
                     <template x-for="item in cart" :key="item.key"><div class="flex gap-3 border-b border-white/10 pb-4"><div class="product-thumb product-thumb-dark"><template x-if="productFor(item.product_id)?.image"><img :src="productFor(item.product_id)?.image" :alt="productFor(item.product_id)?.name" class="h-full w-full object-cover"></template><template x-if="!productFor(item.product_id)?.image"><span class="font-script text-xl text-blush/70">♡</span></template></div><div class="min-w-0 flex-1"><p class="font-display text-lg" x-text="productFor(item.product_id)?.name"></p><p class="text-xs text-crema/55" x-text="[sizeFor(item)?.label, toppingsLabel(item), `x${item.quantity}`].filter(Boolean).join(' · ')"></p></div><strong class="text-sm" x-text="money(itemTotal(item))"></strong></div></template>
                 </div>
                 <div x-show="cart.length > 0" class="mt-7 rounded-2xl bg-white/10 p-4">
-                    <template x-if="!appliedDiscount">
+                    <template x-if="containsBudines">
+                        <p class="text-sm font-semibold text-crema/80">Los cupones de descuento no aplican a los budines.</p>
+                    </template>
+                    <template x-if="!containsBudines && !appliedDiscount">
                         <form @submit.prevent="applyDiscount()" novalidate>
                             <label for="discount-code" class="text-[10px] font-bold uppercase tracking-[0.14em] text-blush">¿Tenés un código de descuento?</label>
                             <div class="mt-2 flex gap-2">
@@ -109,7 +112,7 @@
                             </div>
                         </form>
                     </template>
-                    <template x-if="appliedDiscount">
+                    <template x-if="!containsBudines && appliedDiscount">
                         <div class="flex items-center justify-between gap-3">
                             <p class="text-sm"><span class="font-mono font-bold tracking-wide" x-text="appliedDiscount.code"></span> <span class="text-crema/60" x-text="`· ${appliedDiscount.label}`"></span></p>
                             <button type="button" @click="removeDiscount()" class="text-xs font-bold uppercase tracking-[0.1em] text-blush hover:text-white">Quitar</button>

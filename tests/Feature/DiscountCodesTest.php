@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Category;
 use App\Models\DiscountCode;
 use App\Models\Order;
 use App\Models\Product;
@@ -16,6 +17,34 @@ function seededReservableProduct(): array
     $product = Product::with('sizes')->where('is_custom', false)->where('active', true)->firstOrFail();
 
     return ['product' => $product, 'size' => $product->sizes->firstOrFail()];
+}
+
+/**
+ * @return array{product: Product, size: ProductSize}
+ */
+function seededBudinProduct(): array
+{
+    test()->seed();
+    $category = Category::create([
+        'name' => 'Budines',
+        'slug' => 'budines',
+        'lead_time_hours' => 48,
+        'order' => 7,
+    ]);
+    $product = Product::create([
+        'category_id' => $category->id,
+        'name' => 'Budín de limón',
+        'slug' => 'budin-de-limon-test',
+        'short_description' => 'Budín artesanal.',
+        'description' => 'Budín artesanal de limón.',
+        'image' => null,
+        'storage_instructions' => 'Conservar en un lugar fresco.',
+        'active' => true,
+        'is_custom' => false,
+    ]);
+    $size = $product->sizes()->create(['label' => 'Unidad', 'price' => 12000]);
+
+    return ['product' => $product, 'size' => $size];
 }
 
 /**
@@ -74,6 +103,30 @@ test('a fixed amount code never discounts more than the subtotal', function () {
     expect($order->discount)->toBe($size->price)
         ->and($order->total)->toBe(0)
         ->and($order->deposit)->toBe(0);
+});
+
+test('a discount preview rejects carts containing budines', function () {
+    ['product' => $product, 'size' => $size] = seededBudinProduct();
+    DiscountCode::factory()->fixed(1000)->create(['code' => 'MENOSMIL']);
+
+    $this->postJson(route('discount-codes.preview'), [
+        'code' => 'MENOSMIL',
+        'items' => [['product_id' => $product->id, 'product_size_id' => $size->id, 'quantity' => 1]],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['discount_code' => 'Los cupones de descuento no aplican a los budines.']);
+});
+
+test('a reservation with budines rejects a discount code without creating the order', function () {
+    ['product' => $product, 'size' => $size] = seededBudinProduct();
+    DiscountCode::factory()->fixed(1000)->create(['code' => 'MENOSMIL']);
+
+    $this->from(route('checkout'))
+        ->post(route('orders.store'), discountedReservationPayload($product, $size, 1, ['discount_code' => 'MENOSMIL']))
+        ->assertRedirect(route('checkout'))
+        ->assertSessionHasErrors(['discount_code' => 'Los cupones de descuento no aplican a los budines.']);
+
+    expect(Order::count())->toBe(0);
 });
 
 test('a reservation is rejected when the discount code cannot be applied', function (Closure $createCode, string $message) {

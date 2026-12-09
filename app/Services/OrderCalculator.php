@@ -88,17 +88,26 @@ class OrderCalculator
     }
 
     /**
-     * Busca un código de descuento y verifica que aplique al subtotal.
+     * Busca un código de descuento y verifica que aplique al carrito.
      * Con $lockForUpdate bloquea la fila para que el límite de usos no se supere en pedidos simultáneos.
+     *
+     * @param  Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}>  $items
      *
      * @throws ValidationException
      */
-    public function resolveDiscountCode(?string $code, int $subtotal, bool $lockForUpdate = false): ?DiscountCode
+    public function resolveDiscountCode(?string $code, Collection $items, bool $lockForUpdate = false): ?DiscountCode
     {
         if (blank($code)) {
             return null;
         }
 
+        if ($items->contains(fn (array $item): bool => $item['product']->category->slug === 'budines')) {
+            throw ValidationException::withMessages([
+                'discount_code' => 'Los cupones de descuento no aplican a los budines.',
+            ]);
+        }
+
+        $subtotal = (int) $items->sum('total');
         $discountCode = DiscountCode::query()
             ->where('code', DiscountCode::normalize($code))
             ->when($lockForUpdate, fn ($query) => $query->lockForUpdate())
