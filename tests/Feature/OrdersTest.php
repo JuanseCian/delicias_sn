@@ -104,21 +104,21 @@ test('a reservation rejects a date before the longest lead time', function () {
     expect(Order::count())->toBe(0);
 });
 
-test('a Christmas product can be picked up on December 24 or 29', function (int $day) {
+test('a Pan Dulce product can be delivered or picked up on December 24 or 29', function (int $day, string $deliveryType) {
     CarbonImmutable::setTestNow('2026-12-01 10:00:00');
     $this->seed();
     $category = Category::create([
-        'name' => 'Navidad',
+        'name' => 'Pan Dulce',
         'slug' => 'navidad',
         'lead_time_hours' => 48,
         'order' => 7,
     ]);
     $product = Product::create([
         'category_id' => $category->id,
-        'name' => 'Caja Navidad',
-        'slug' => 'caja-navidad',
-        'short_description' => 'Una caja navideña.',
-        'description' => 'Una caja navideña para compartir.',
+        'name' => 'Pan Dulce clásico',
+        'slug' => 'pan-dulce-clasico',
+        'short_description' => 'Un pan dulce artesanal.',
+        'description' => 'Un pan dulce artesanal para compartir.',
         'image' => 'https://example.com/navidad.jpg',
         'storage_instructions' => 'Conservar refrigerada.',
     ]);
@@ -133,7 +133,8 @@ test('a Christmas product can be picked up on December 24 or 29', function (int 
         'customer_name' => 'Ada Lovelace',
         'phone' => '11 1234 5678',
         'whatsapp_consent' => '1',
-        'delivery_type' => 'retiro',
+        'delivery_type' => $deliveryType,
+        'address' => $deliveryType === 'envio' ? 'Jujuy 422' : null,
         'delivery_date' => "2026-12-{$day}",
         'time_slot' => '13 a 15 h',
         'payment_method' => 'efectivo',
@@ -144,25 +145,27 @@ test('a Christmas product can be picked up on December 24 or 29', function (int 
 
     CarbonImmutable::setTestNow();
 })->with([
-    '24 de diciembre' => [24],
-    '29 de diciembre' => [29],
+    '24 de diciembre para retiro' => [24, 'retiro'],
+    '29 de diciembre para retiro' => [29, 'retiro'],
+    '24 de diciembre para envío' => [24, 'envio'],
+    '29 de diciembre para envío' => [29, 'envio'],
 ]);
 
-test('a Christmas product rejects pickup dates other than December 24 or 29', function () {
+test('a Pan Dulce product rejects delivery dates other than December 24 or 29', function () {
     CarbonImmutable::setTestNow('2026-12-01 10:00:00');
     $this->seed();
     $category = Category::create([
-        'name' => 'Navidad',
+        'name' => 'Pan Dulce',
         'slug' => 'navidad',
         'lead_time_hours' => 48,
         'order' => 7,
     ]);
     $product = Product::create([
         'category_id' => $category->id,
-        'name' => 'Caja Navidad',
-        'slug' => 'caja-navidad',
-        'short_description' => 'Una caja navideña.',
-        'description' => 'Una caja navideña para compartir.',
+        'name' => 'Pan Dulce clásico',
+        'slug' => 'pan-dulce-clasico',
+        'short_description' => 'Un pan dulce artesanal.',
+        'description' => 'Un pan dulce artesanal para compartir.',
         'image' => 'https://example.com/navidad.jpg',
         'storage_instructions' => 'Conservar refrigerada.',
     ]);
@@ -177,7 +180,8 @@ test('a Christmas product rejects pickup dates other than December 24 or 29', fu
         'customer_name' => 'Ada Lovelace',
         'phone' => '11 1234 5678',
         'whatsapp_consent' => '1',
-        'delivery_type' => 'retiro',
+        'delivery_type' => 'envio',
+        'address' => 'Jujuy 422',
         'delivery_date' => '2026-12-25',
         'time_slot' => '13 a 15 h',
         'payment_method' => 'efectivo',
@@ -185,9 +189,51 @@ test('a Christmas product rejects pickup dates other than December 24 or 29', fu
 
     $response->assertRedirect(route('checkout'));
     $response->assertSessionHasErrors([
-        'delivery_date' => 'Los productos de Pan Dulce solo se pueden retirar el 24 o el 29 de diciembre.',
+        'delivery_date' => 'Los productos Pan Dulce solo se pueden entregar o retirar el 24 o el 29 de diciembre.',
     ]);
     expect(Order::count())->toBe(0);
+
+    CarbonImmutable::setTestNow();
+});
+
+test('a product without Pan Dulce in its name keeps normal date availability', function () {
+    CarbonImmutable::setTestNow('2026-12-01 10:00:00');
+    $this->seed();
+    $category = Category::create([
+        'name' => 'Pan Dulce',
+        'slug' => 'navidad',
+        'lead_time_hours' => 48,
+        'order' => 7,
+    ]);
+    $product = Product::create([
+        'category_id' => $category->id,
+        'name' => 'Stollen de temporada',
+        'slug' => 'stollen-temporada',
+        'short_description' => 'Un producto de temporada.',
+        'description' => 'Una propuesta de temporada para compartir.',
+        'image' => 'https://example.com/stollen.jpg',
+        'storage_instructions' => 'Conservar refrigerado.',
+    ]);
+    $size = $product->sizes()->create(['label' => 'Unidad', 'price' => 18000]);
+
+    $response = $this->post(route('orders.store'), [
+        'items' => [[
+            'product_id' => $product->id,
+            'product_size_id' => $size->id,
+            'quantity' => 1,
+        ]],
+        'customer_name' => 'Ada Lovelace',
+        'phone' => '11 1234 5678',
+        'whatsapp_consent' => '1',
+        'delivery_type' => 'envio',
+        'address' => 'Jujuy 422',
+        'delivery_date' => '2026-12-25',
+        'time_slot' => '13 a 15 h',
+        'payment_method' => 'efectivo',
+    ]);
+
+    $response->assertRedirect();
+    expect(Order::firstOrFail()->delivery_date->toDateString())->toBe('2026-12-25');
 
     CarbonImmutable::setTestNow();
 });

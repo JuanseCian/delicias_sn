@@ -74,8 +74,8 @@ const defaultTimeSlots: TimeSlots = {
     weekend: ['9 a 12 h', '12 a 15 h', '15 a 18 h', '18 a 20 h'],
 };
 
-const christmasCategorySlug = 'navidad';
-const christmasPickupDays = [24, 29];
+const panDulceName = 'pan dulce';
+const panDulceDays = [24, 29];
 
 Alpine.data('autoCarousel', (total = 0, interval = 6000) => ({
     active: 0,
@@ -530,41 +530,37 @@ Alpine.data(
             return label.charAt(0).toUpperCase() + label.slice(1);
         },
 
-        get containsChristmasProducts() {
+        get containsPanDulceProducts() {
             return this.cart.some((item: CartItem) => {
-                return (
-                    this.productFor(item.product_id)?.category_slug ===
-                    christmasCategorySlug
-                );
+                const productName = this.productFor(item.product_id)?.name ?? '';
+
+                return productName.toLocaleLowerCase('es-AR').includes(panDulceName);
             });
         },
 
-        get hasChristmasPickupRestriction() {
-            return (
-                this.checkout.delivery_type === 'retiro' &&
-                this.containsChristmasProducts
-            );
+        get hasPanDulceDateRestriction() {
+            return this.containsPanDulceProducts;
         },
 
-        isChristmasPickupDate(date: string) {
+        isPanDulceDate(date: string) {
             const [, month, day] = date.split('-').map(Number);
 
-            return month === 12 && christmasPickupDays.includes(day);
+            return month === 12 && panDulceDays.includes(day);
         },
 
-        get christmasPickupOptions() {
+        get panDulceDateOptions() {
             const minimum = this.minimumDate;
             let year = Math.max(
                 new Date().getFullYear(),
                 minimum.getFullYear(),
             );
-            let dates = christmasPickupDays.map(
+            let dates = panDulceDays.map(
                 (day) => new Date(year, 11, day),
             );
 
             if (dates.every((date) => date < minimum)) {
                 year += 1;
-                dates = christmasPickupDays.map(
+                dates = panDulceDays.map(
                     (day) => new Date(year, 11, day),
                 );
             }
@@ -822,11 +818,11 @@ Alpine.data(
             }
 
             if (
-                this.hasChristmasPickupRestriction &&
-                !this.isChristmasPickupDate(this.checkout.delivery_date)
+                this.hasPanDulceDateRestriction &&
+                !this.isPanDulceDate(this.checkout.delivery_date)
             ) {
                 this.dateError =
-                    'Los productos de Pan Dulce solo se pueden retirar el 24 o el 29 de diciembre.';
+                    'Los productos Pan Dulce solo se pueden entregar o retirar el 24 o el 29 de diciembre.';
                 this.checkout.delivery_date = '';
                 return false;
             }

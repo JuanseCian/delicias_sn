@@ -74,11 +74,10 @@ class StoreOrderRequest extends FormRequest
                     }
 
                     if (
-                        $this->input('delivery_type') === 'retiro'
-                        && $calculator->hasChristmasProduct($items)
-                        && ! $calculator->isChristmasPickupDate($date)
+                        $calculator->hasPanDulceProduct($items)
+                        && ! $calculator->isPanDulceDate($date)
                     ) {
-                        $fail('Los productos de Pan Dulce solo se pueden retirar el 24 o el 29 de diciembre.');
+                        $fail('Los productos Pan Dulce solo se pueden entregar o retirar el 24 o el 29 de diciembre.');
                     }
                 },
             ],

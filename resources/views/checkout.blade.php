@@ -66,18 +66,18 @@
                 <div class="mt-6 grid gap-5 sm:grid-cols-2">
                     <div class="block">
                         <span class="form-label">Fecha de entrega</span>
-                        <template x-if="hasChristmasPickupRestriction">
+                        <template x-if="hasPanDulceDateRestriction">
                             <div data-checkout-field="delivery_date" tabindex="-1" class="mt-2 rounded-[1.5rem] border border-oro/40 bg-gradient-to-br from-[#fff7e8] via-blush/70 to-[#d9a4a0] p-4 text-bordo shadow-[0_12px_30px_rgba(107,45,60,0.1)]">
                                 <div class="flex items-start gap-3">
                                     <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-bordo text-xl text-[#ffe7b0]" aria-hidden="true">✦</span>
                                     <div>
                                         <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-bordo/60">Edición especial</p>
                                         <p class="mt-1 font-display text-2xl leading-none">Pan Dulce</p>
-                                        <p class="mt-2 text-xs leading-5 text-bordo/70">Elegí una de las dos fechas disponibles para retirar tu pedido.</p>
+                                        <p class="mt-2 text-xs leading-5 text-bordo/70">Elegí una de las dos fechas disponibles para recibir tu pedido.</p>
                                     </div>
                                 </div>
                                 <div class="mt-4 grid grid-cols-2 gap-2">
-                                    <template x-for="option in christmasPickupOptions" :key="option.value">
+                                    <template x-for="option in panDulceDateOptions" :key="option.value">
                                         <button type="button" @click="if (option.available) { checkout.delivery_date = option.value; dateError = ''; normalizeTimeSlot(); }" :disabled="!option.available" :aria-pressed="checkout.delivery_date === option.value" :class="checkout.delivery_date === option.value ? 'border-bordo bg-bordo text-white shadow-[0_0_0_2px_rgba(107,45,60,0.12)]' : option.available ? 'border-bordo/15 bg-white/75 text-bordo hover:border-bordo/40 hover:bg-white' : 'cursor-not-allowed border-bordo/10 bg-white/35 text-bordo/35'" class="rounded-2xl border px-3 py-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordo">
                                             <span class="block font-display text-xl" x-text="option.day"></span>
                                             <span class="mt-1 block text-[10px] font-bold uppercase tracking-[0.12em]" :class="checkout.delivery_date === option.value ? 'text-blush' : 'text-bordo/55'">Diciembre</span>
@@ -87,7 +87,7 @@
                                 <input type="hidden" name="delivery_date" :value="checkout.delivery_date">
                             </div>
                         </template>
-                        <template x-if="!hasChristmasPickupRestriction">
+                        <template x-if="!hasPanDulceDateRestriction">
                             <input data-checkout-field="delivery_date" type="date" name="delivery_date" x-model="checkout.delivery_date" :min="minimumDateString" @change="validateDate(); normalizeTimeSlot()" required value="{{ old('delivery_date') }}" class="form-input">
                         </template>
                         <span x-show="formErrors.delivery_date" x-text="formErrors.delivery_date" class="field-error" role="alert"></span>
@@ -98,14 +98,14 @@
                         <select name="time_slot" x-model="checkout.time_slot" class="form-input"><template x-for="slot in availableTimeSlots" :key="slot"><option :value="slot" x-text="slot"></option></template></select>
                     </label>
                     <div class="sm:col-span-2 rounded-2xl bg-blush/60 p-4 text-sm leading-6 text-bordo">
-                        <template x-if="hasChristmasPickupRestriction">
-                            <p><strong>Pan Dulce · retiro:</strong> solo podés elegir el 24 o el 29 de diciembre.</p>
+                        <template x-if="hasPanDulceDateRestriction">
+                            <p><strong>Pan Dulce · fechas especiales:</strong> solo podés elegir el 24 o el 29 de diciembre, tanto para envío como para retiro.</p>
                         </template>
-                        <template x-if="!hasChristmasPickupRestriction">
+                        <template x-if="!hasPanDulceDateRestriction">
                             <p><strong>Primera fecha disponible:</strong> <span x-text="minimumDateLabel"></span></p>
                         </template>
-                        <p x-show="!hasChristmasPickupRestriction" class="mt-1 text-xs text-ink/60">Calculada según el producto que más anticipación necesita. También podés elegir un domingo.</p>
-                        <p x-show="hasChristmasPickupRestriction" class="mt-1 text-xs text-ink/60">La anticipación mínima del producto también debe cumplirse.</p>
+                        <p x-show="!hasPanDulceDateRestriction" class="mt-1 text-xs text-ink/60">Calculada según el producto que más anticipación necesita. También podés elegir un domingo.</p>
+                        <p x-show="hasPanDulceDateRestriction" class="mt-1 text-xs text-ink/60">La anticipación mínima del producto también debe cumplirse.</p>
                         <p x-show="dateError" x-text="dateError" class="mt-2 font-semibold text-red-700"></p>
                     </div>
                     <label class="block sm:col-span-2">

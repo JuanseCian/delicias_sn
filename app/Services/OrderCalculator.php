@@ -98,14 +98,17 @@ class OrderCalculator
     /**
      * @param  Collection<int, array{product: Product}>  $items
      */
-    public function hasChristmasProduct(Collection $items): bool
+    public function hasPanDulceProduct(Collection $items): bool
     {
         return $items->contains(
-            fn (array $item): bool => $item['product']->category->slug === 'navidad',
+            fn (array $item): bool => str_contains(
+                mb_strtolower($item['product']->name),
+                'pan dulce',
+            ),
         );
     }
 
-    public function isChristmasPickupDate(CarbonImmutable $date): bool
+    public function isPanDulceDate(CarbonImmutable $date): bool
     {
         return $date->month === 12 && in_array($date->day, [24, 29], true);
     }
