@@ -42,6 +42,9 @@
     @if (request()->routeIs('home') || request()->routeIs('catalog.index'))
         @viteReactRefresh
         @vite('resources/js/product-rail.tsx')
+        @if (request()->routeIs('home'))
+            @vite('resources/js/featured-gallery.tsx')
+        @endif
     @endif
     @include('partials.analytics')
     @include('partials.structured-data', ['schemas' => [
@@ -89,6 +92,7 @@
 
         <x-whatsapp-button />
         <x-cart-drawer />
+        <x-error-toast />
     </div>
 
     @stack('scripts')

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Services\OrderCalculator;
@@ -101,6 +102,94 @@ test('a reservation rejects a date before the longest lead time', function () {
     $response->assertRedirect(route('checkout'));
     $response->assertSessionHasErrors('delivery_date');
     expect(Order::count())->toBe(0);
+});
+
+test('a Christmas product can be picked up on December 24 or 29', function (int $day) {
+    CarbonImmutable::setTestNow('2026-12-01 10:00:00');
+    $this->seed();
+    $category = Category::create([
+        'name' => 'Navidad',
+        'slug' => 'navidad',
+        'lead_time_hours' => 48,
+        'order' => 7,
+    ]);
+    $product = Product::create([
+        'category_id' => $category->id,
+        'name' => 'Caja Navidad',
+        'slug' => 'caja-navidad',
+        'short_description' => 'Una caja navideña.',
+        'description' => 'Una caja navideña para compartir.',
+        'image' => 'https://example.com/navidad.jpg',
+        'storage_instructions' => 'Conservar refrigerada.',
+    ]);
+    $size = $product->sizes()->create(['label' => 'Unidad', 'price' => 18000]);
+
+    $response = $this->post(route('orders.store'), [
+        'items' => [[
+            'product_id' => $product->id,
+            'product_size_id' => $size->id,
+            'quantity' => 1,
+        ]],
+        'customer_name' => 'Ada Lovelace',
+        'phone' => '11 1234 5678',
+        'whatsapp_consent' => '1',
+        'delivery_type' => 'retiro',
+        'delivery_date' => "2026-12-{$day}",
+        'time_slot' => '13 a 15 h',
+        'payment_method' => 'efectivo',
+    ]);
+
+    $response->assertRedirect();
+    expect(Order::firstOrFail()->delivery_date->toDateString())->toBe("2026-12-{$day}");
+
+    CarbonImmutable::setTestNow();
+})->with([
+    '24 de diciembre' => [24],
+    '29 de diciembre' => [29],
+]);
+
+test('a Christmas product rejects pickup dates other than December 24 or 29', function () {
+    CarbonImmutable::setTestNow('2026-12-01 10:00:00');
+    $this->seed();
+    $category = Category::create([
+        'name' => 'Navidad',
+        'slug' => 'navidad',
+        'lead_time_hours' => 48,
+        'order' => 7,
+    ]);
+    $product = Product::create([
+        'category_id' => $category->id,
+        'name' => 'Caja Navidad',
+        'slug' => 'caja-navidad',
+        'short_description' => 'Una caja navideña.',
+        'description' => 'Una caja navideña para compartir.',
+        'image' => 'https://example.com/navidad.jpg',
+        'storage_instructions' => 'Conservar refrigerada.',
+    ]);
+    $size = $product->sizes()->create(['label' => 'Unidad', 'price' => 18000]);
+
+    $response = $this->from(route('checkout'))->post(route('orders.store'), [
+        'items' => [[
+            'product_id' => $product->id,
+            'product_size_id' => $size->id,
+            'quantity' => 1,
+        ]],
+        'customer_name' => 'Ada Lovelace',
+        'phone' => '11 1234 5678',
+        'whatsapp_consent' => '1',
+        'delivery_type' => 'retiro',
+        'delivery_date' => '2026-12-25',
+        'time_slot' => '13 a 15 h',
+        'payment_method' => 'efectivo',
+    ]);
+
+    $response->assertRedirect(route('checkout'));
+    $response->assertSessionHasErrors([
+        'delivery_date' => 'Los productos de Navidad solo se pueden retirar el 24 o el 29 de diciembre.',
+    ]);
+    expect(Order::count())->toBe(0);
+
+    CarbonImmutable::setTestNow();
 });
 
 test('a Sunday can be selected as a delivery date', function () {

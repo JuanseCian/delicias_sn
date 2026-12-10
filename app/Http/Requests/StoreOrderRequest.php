@@ -63,10 +63,22 @@ class StoreOrderRequest extends FormRequest
                 'date_format:Y-m-d',
                 function (string $attribute, mixed $value, \Closure $fail): void {
                     $date = CarbonImmutable::createFromFormat('Y-m-d', $value);
-                    $minimumDate = app(OrderCalculator::class)->minimumDateForItems($this->input('items', []));
+                    $calculator = app(OrderCalculator::class);
+                    $items = $calculator->resolveItems($this->input('items', []));
+                    $minimumDate = $calculator->minimumDateForResolvedItems($items);
 
                     if ($date->lessThan($minimumDate)) {
                         $fail('La primera fecha disponible para estos productos es '.$minimumDate->format('d/m/Y').'.');
+
+                        return;
+                    }
+
+                    if (
+                        $this->input('delivery_type') === 'retiro'
+                        && $calculator->hasChristmasProduct($items)
+                        && ! $calculator->isChristmasPickupDate($date)
+                    ) {
+                        $fail('Los productos de Navidad solo se pueden retirar el 24 o el 29 de diciembre.');
                     }
                 },
             ],

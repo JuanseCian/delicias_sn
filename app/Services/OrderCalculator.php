@@ -77,7 +77,15 @@ class OrderCalculator
      */
     public function minimumDateForItems(array $items): CarbonImmutable
     {
-        $leadTimeHours = $this->resolveItems($items)
+        return $this->minimumDateForResolvedItems($this->resolveItems($items));
+    }
+
+    /**
+     * @param  Collection<int, array{product: Product}>  $items
+     */
+    public function minimumDateForResolvedItems(Collection $items): CarbonImmutable
+    {
+        $leadTimeHours = $items
             ->map(fn (array $item): int => $item['product']->lead_time_hours)
             ->max() ?? 0;
         $leadTimeHours = max(48, $leadTimeHours);
@@ -85,6 +93,21 @@ class OrderCalculator
         $date = CarbonImmutable::now()->addHours($leadTimeHours)->startOfDay();
 
         return $date;
+    }
+
+    /**
+     * @param  Collection<int, array{product: Product}>  $items
+     */
+    public function hasChristmasProduct(Collection $items): bool
+    {
+        return $items->contains(
+            fn (array $item): bool => $item['product']->category->slug === 'navidad',
+        );
+    }
+
+    public function isChristmasPickupDate(CarbonImmutable $date): bool
+    {
+        return $date->month === 12 && in_array($date->day, [24, 29], true);
     }
 
     /**

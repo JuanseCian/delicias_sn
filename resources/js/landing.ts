@@ -74,6 +74,9 @@ const defaultTimeSlots: TimeSlots = {
     weekend: ['9 a 12 h', '12 a 15 h', '15 a 18 h', '18 a 20 h'],
 };
 
+const christmasCategorySlug = 'navidad';
+const christmasPickupDays = [24, 29];
+
 Alpine.data('autoCarousel', (total = 0, interval = 6000) => ({
     active: 0,
     total,
@@ -527,6 +530,28 @@ Alpine.data(
             return label.charAt(0).toUpperCase() + label.slice(1);
         },
 
+        get containsChristmasProducts() {
+            return this.cart.some((item: CartItem) => {
+                return (
+                    this.productFor(item.product_id)?.category_slug ===
+                    christmasCategorySlug
+                );
+            });
+        },
+
+        get hasChristmasPickupRestriction() {
+            return (
+                this.checkout.delivery_type === 'retiro' &&
+                this.containsChristmasProducts
+            );
+        },
+
+        isChristmasPickupDate(date: string) {
+            const [, month, day] = date.split('-').map(Number);
+
+            return month === 12 && christmasPickupDays.includes(day);
+        },
+
         get availableTimeSlots() {
             const date = this.checkout.delivery_date;
 
@@ -768,6 +793,16 @@ Alpine.data(
 
             if (selected < minimum) {
                 this.dateError = `Por los productos elegidos, la primera fecha disponible es el ${this.minimumDateLabel}.`;
+                this.checkout.delivery_date = '';
+                return false;
+            }
+
+            if (
+                this.hasChristmasPickupRestriction &&
+                !this.isChristmasPickupDate(this.checkout.delivery_date)
+            ) {
+                this.dateError =
+                    'Los productos de Navidad solo se pueden retirar el 24 o el 29 de diciembre.';
                 this.checkout.delivery_date = '';
                 return false;
             }

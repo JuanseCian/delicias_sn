@@ -44,7 +44,7 @@
                     </label>
                     <label class="block">
                         <span class="form-label">¿Cómo lo recibís?</span>
-                        <select name="delivery_type" x-model="checkout.delivery_type" class="form-input"><option value="envio">Envío a domicilio</option><option value="retiro">Retiro por Jujuy 422</option></select>
+                        <select name="delivery_type" x-model="checkout.delivery_type" @change="validateDate(); normalizeTimeSlot()" class="form-input"><option value="envio">Envío a domicilio</option><option value="retiro">Retiro por Jujuy 422</option></select>
                     </label>
                     <label class="block sm:col-span-2" x-show="checkout.delivery_type === 'envio'">
                         <span class="form-label">Dirección de entrega</span>
@@ -75,8 +75,14 @@
                         <select name="time_slot" x-model="checkout.time_slot" class="form-input"><template x-for="slot in availableTimeSlots" :key="slot"><option :value="slot" x-text="slot"></option></template></select>
                     </label>
                     <div class="sm:col-span-2 rounded-2xl bg-blush/60 p-4 text-sm leading-6 text-bordo">
-                        <strong>Primera fecha disponible:</strong> <span x-text="minimumDateLabel"></span>
-                        <p class="mt-1 text-xs text-ink/60">Calculada según el producto que más anticipación necesita. También podés elegir un domingo.</p>
+                        <template x-if="hasChristmasPickupRestriction">
+                            <p><strong>Fechas de retiro para Navidad:</strong> 24 o 29 de diciembre.</p>
+                        </template>
+                        <template x-if="!hasChristmasPickupRestriction">
+                            <p><strong>Primera fecha disponible:</strong> <span x-text="minimumDateLabel"></span></p>
+                        </template>
+                        <p x-show="!hasChristmasPickupRestriction" class="mt-1 text-xs text-ink/60">Calculada según el producto que más anticipación necesita. También podés elegir un domingo.</p>
+                        <p x-show="hasChristmasPickupRestriction" class="mt-1 text-xs text-ink/60">La anticipación mínima del producto también debe cumplirse.</p>
                         <p x-show="dateError" x-text="dateError" class="mt-2 font-semibold text-red-700"></p>
                     </div>
                     <label class="block sm:col-span-2">
