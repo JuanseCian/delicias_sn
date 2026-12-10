@@ -64,19 +64,42 @@
                     <span class="rounded-full bg-blush px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-bordo">Paso 2 de 2</span>
                 </div>
                 <div class="mt-6 grid gap-5 sm:grid-cols-2">
-                    <label class="block">
+                    <div class="block">
                         <span class="form-label">Fecha de entrega</span>
-                        <input data-checkout-field="delivery_date" type="date" name="delivery_date" x-model="checkout.delivery_date" :min="minimumDateString" @change="validateDate(); normalizeTimeSlot()" required value="{{ old('delivery_date') }}" class="form-input">
+                        <template x-if="hasChristmasPickupRestriction">
+                            <div data-checkout-field="delivery_date" tabindex="-1" class="mt-2 rounded-[1.5rem] border border-oro/40 bg-gradient-to-br from-[#fff7e8] via-blush/70 to-[#d9a4a0] p-4 text-bordo shadow-[0_12px_30px_rgba(107,45,60,0.1)]">
+                                <div class="flex items-start gap-3">
+                                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-bordo text-xl text-[#ffe7b0]" aria-hidden="true">✦</span>
+                                    <div>
+                                        <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-bordo/60">Edición especial</p>
+                                        <p class="mt-1 font-display text-2xl leading-none">Pan Dulce</p>
+                                        <p class="mt-2 text-xs leading-5 text-bordo/70">Elegí una de las dos fechas disponibles para retirar tu pedido.</p>
+                                    </div>
+                                </div>
+                                <div class="mt-4 grid grid-cols-2 gap-2">
+                                    <template x-for="option in christmasPickupOptions" :key="option.value">
+                                        <button type="button" @click="if (option.available) { checkout.delivery_date = option.value; dateError = ''; normalizeTimeSlot(); }" :disabled="!option.available" :aria-pressed="checkout.delivery_date === option.value" :class="checkout.delivery_date === option.value ? 'border-bordo bg-bordo text-white shadow-[0_0_0_2px_rgba(107,45,60,0.12)]' : option.available ? 'border-bordo/15 bg-white/75 text-bordo hover:border-bordo/40 hover:bg-white' : 'cursor-not-allowed border-bordo/10 bg-white/35 text-bordo/35'" class="rounded-2xl border px-3 py-3 text-left transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bordo">
+                                            <span class="block font-display text-xl" x-text="option.day"></span>
+                                            <span class="mt-1 block text-[10px] font-bold uppercase tracking-[0.12em]" :class="checkout.delivery_date === option.value ? 'text-blush' : 'text-bordo/55'">Diciembre</span>
+                                        </button>
+                                    </template>
+                                </div>
+                                <input type="hidden" name="delivery_date" :value="checkout.delivery_date">
+                            </div>
+                        </template>
+                        <template x-if="!hasChristmasPickupRestriction">
+                            <input data-checkout-field="delivery_date" type="date" name="delivery_date" x-model="checkout.delivery_date" :min="minimumDateString" @change="validateDate(); normalizeTimeSlot()" required value="{{ old('delivery_date') }}" class="form-input">
+                        </template>
                         <span x-show="formErrors.delivery_date" x-text="formErrors.delivery_date" class="field-error" role="alert"></span>
                         @error('delivery_date')<span class="field-error" role="alert">{{ $message }}</span>@enderror
-                    </label>
+                    </div>
                     <label class="block">
                         <span class="form-label">Franja horaria</span>
                         <select name="time_slot" x-model="checkout.time_slot" class="form-input"><template x-for="slot in availableTimeSlots" :key="slot"><option :value="slot" x-text="slot"></option></template></select>
                     </label>
                     <div class="sm:col-span-2 rounded-2xl bg-blush/60 p-4 text-sm leading-6 text-bordo">
                         <template x-if="hasChristmasPickupRestriction">
-                            <p><strong>Fechas de retiro para Navidad:</strong> 24 o 29 de diciembre.</p>
+                            <p><strong>Pan Dulce · retiro:</strong> solo podés elegir el 24 o el 29 de diciembre.</p>
                         </template>
                         <template x-if="!hasChristmasPickupRestriction">
                             <p><strong>Primera fecha disponible:</strong> <span x-text="minimumDateLabel"></span></p>

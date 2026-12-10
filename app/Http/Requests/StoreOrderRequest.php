@@ -78,7 +78,7 @@ class StoreOrderRequest extends FormRequest
                         && $calculator->hasChristmasProduct($items)
                         && ! $calculator->isChristmasPickupDate($date)
                     ) {
-                        $fail('Los productos de Navidad solo se pueden retirar el 24 o el 29 de diciembre.');
+                        $fail('Los productos de Pan Dulce solo se pueden retirar el 24 o el 29 de diciembre.');
                     }
                 },
             ],

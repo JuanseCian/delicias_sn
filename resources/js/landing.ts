@@ -552,6 +552,30 @@ Alpine.data(
             return month === 12 && christmasPickupDays.includes(day);
         },
 
+        get christmasPickupOptions() {
+            const minimum = this.minimumDate;
+            let year = Math.max(
+                new Date().getFullYear(),
+                minimum.getFullYear(),
+            );
+            let dates = christmasPickupDays.map(
+                (day) => new Date(year, 11, day),
+            );
+
+            if (dates.every((date) => date < minimum)) {
+                year += 1;
+                dates = christmasPickupDays.map(
+                    (day) => new Date(year, 11, day),
+                );
+            }
+
+            return dates.map((date) => ({
+                value: dateString(date),
+                day: date.getDate(),
+                available: date >= minimum,
+            }));
+        },
+
         get availableTimeSlots() {
             const date = this.checkout.delivery_date;
 
@@ -802,7 +826,7 @@ Alpine.data(
                 !this.isChristmasPickupDate(this.checkout.delivery_date)
             ) {
                 this.dateError =
-                    'Los productos de Navidad solo se pueden retirar el 24 o el 29 de diciembre.';
+                    'Los productos de Pan Dulce solo se pueden retirar el 24 o el 29 de diciembre.';
                 this.checkout.delivery_date = '';
                 return false;
             }

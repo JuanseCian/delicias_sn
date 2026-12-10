@@ -185,7 +185,7 @@ test('a Christmas product rejects pickup dates other than December 24 or 29', fu
 
     $response->assertRedirect(route('checkout'));
     $response->assertSessionHasErrors([
-        'delivery_date' => 'Los productos de Navidad solo se pueden retirar el 24 o el 29 de diciembre.',
+        'delivery_date' => 'Los productos de Pan Dulce solo se pueden retirar el 24 o el 29 de diciembre.',
     ]);
     expect(Order::count())->toBe(0);
 
