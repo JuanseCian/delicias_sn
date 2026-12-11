@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
-#[Fillable(['code', 'customer_name', 'phone', 'whatsapp_consent_at', 'whatsapp_consent_ip', 'delivery_type', 'address', 'delivery_date', 'time_slot', 'payment_method', 'subtotal', 'discount_code_id', 'discount_code', 'discount', 'deposit', 'status', 'notes'])]
+#[Fillable(['code', 'customer_name', 'phone', 'whatsapp_consent_at', 'whatsapp_consent_ip', 'delivery_type', 'address', 'delivery_date', 'time_slot', 'payment_method', 'subtotal', 'discount_code_id', 'discount_code', 'discount', 'deposit', 'status', 'notes', 'submission_token'])]
 #[Hidden(['access_token'])]
 class Order extends Model
 {

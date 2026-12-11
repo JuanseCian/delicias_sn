@@ -209,6 +209,7 @@ Alpine.data(
         appliedDiscount: null as AppliedDiscount | null,
         discountError: '',
         discountLoading: false,
+        submittingOrder: false,
         formErrors: {} as Record<string, string>,
         dateError: '',
 
@@ -298,6 +299,13 @@ Alpine.data(
             if (this.checkout.discount_code && this.cart.length) {
                 this.applyDiscount();
             }
+
+            // Al volver con "Atrás", el navegador restaura la página tal como quedó: se reactiva el botón.
+            window.addEventListener('pageshow', (event: PageTransitionEvent) => {
+                if (event.persisted) {
+                    this.submittingOrder = false;
+                }
+            });
 
             this.$watch('cartOpen', (open: boolean) => {
                 document.body.classList.toggle('cart-is-open', open);
@@ -828,6 +836,21 @@ Alpine.data(
             }
 
             return true;
+        },
+
+        startOrderSubmission(event: SubmitEvent) {
+            if (this.submittingOrder || !this.validateCheckout()) {
+                event.preventDefault();
+                return;
+            }
+
+            this.submittingOrder = true;
+        },
+
+        clearCart() {
+            this.cart = [];
+            this.removeDiscount();
+            this.persist();
         },
 
         validateCheckout() {

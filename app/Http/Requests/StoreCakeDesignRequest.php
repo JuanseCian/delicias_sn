@@ -26,6 +26,7 @@ class StoreCakeDesignRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'submission_token' => ['nullable', 'string', 'max:64'],
             'customer_name' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40'],
             'prompt' => ['nullable', 'string', 'max:2000'],

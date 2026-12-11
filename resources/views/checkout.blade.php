@@ -14,10 +14,11 @@
         </div>
 
         <div class="mt-12 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-            <form method="POST" action="{{ route('orders.store') }}" class="checkout-form rounded-[2rem] bg-white p-5 shadow-card sm:p-8" @submit="if (!validateCheckout()) { $event.preventDefault(); }" novalidate>
+            <form method="POST" action="{{ route('orders.store') }}" class="checkout-form rounded-[2rem] bg-white p-5 shadow-card sm:p-8" @submit="startOrderSubmission($event)" novalidate>
                 @csrf
                 <input type="hidden" name="items" :value="JSON.stringify(cart)">
                 <input type="hidden" name="discount_code" :value="appliedDiscount?.code ?? ''">
+                <input type="hidden" name="submission_token" value="{{ old('submission_token', $submissionToken) }}">
 
                 @if ($errors->any())
                     <div class="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-800" role="alert">
@@ -116,7 +117,10 @@
                 </div>
 
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <button type="submit" class="btn-primary flex-1">Confirmar reserva <span aria-hidden="true">→</span></button>
+                    <button type="submit" :disabled="submittingOrder" :aria-busy="submittingOrder.toString()" class="btn-primary flex-1 disabled:cursor-wait disabled:opacity-70">
+                        <span x-show="!submittingOrder">Confirmar reserva <span aria-hidden="true">→</span></span>
+                        <span x-show="submittingOrder" x-cloak class="inline-flex items-center gap-2"><svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Enviando tu pedido…</span>
+                    </button>
                     <button type="button" @click="openWhatsApp()" class="btn-secondary flex-1">Seguir por WhatsApp <span aria-hidden="true">↗</span></button>
                 </div>
             </form>

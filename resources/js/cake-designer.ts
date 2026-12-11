@@ -34,6 +34,11 @@ const colorFromOption = (option: CakeOption | undefined, fallback: string): stri
 const csrfToken = (): string =>
     document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 
+const newSubmissionToken = (): string =>
+    typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
 const postJson = async (url: string, payload: Record<string, unknown>): Promise<unknown> => {
     const response = await fetch(url, {
         method: 'POST',
@@ -437,14 +442,33 @@ export function initCakeDesigner(root: HTMLElement): void {
         link.click();
     });
 
+    // Un código por diseño: tocar WhatsApp varias veces con el mismo diseño registra una sola solicitud.
+    let submission = { configurationKey: '', token: '', sent: false };
+
     root.querySelector<HTMLAnchorElement>('[data-cake-whatsapp]')?.addEventListener('click', (event) => {
         const link = event.currentTarget as HTMLAnchorElement;
         const phone = root.dataset.whatsapp || '';
         const summary = `Hola Delicias Sn! Quiero consultar por una torta personalizada de ${selected('size')[0]?.name ?? ''}, con ${selected('coverage')[0]?.name ?? ''}, colores ${selected('color').map((option) => option.name).join(' y ')} y detalles: ${selected('topping').map((option) => option.name).join(', ') || 'a definir'}.`;
         link.href = `https://wa.me/${phone}?text=${encodeURIComponent(summary)}`;
 
+        const configurationKey = JSON.stringify(configuration);
+
+        if (submission.configurationKey !== configurationKey) {
+            submission = { configurationKey, token: newSubmissionToken(), sent: false };
+        }
+
+        if (submission.sent) {
+            return;
+        }
+
+        submission.sent = true;
+        const sentSubmission = submission;
+
         // Guardamos la idea para que el panel admin la vea; si falla, no interrumpe el envío por WhatsApp.
-        postJson(storeDesignRequest().url, { configuration }).catch(() => undefined);
+        postJson(storeDesignRequest().url, { configuration, submission_token: sentSubmission.token }).catch(() => {
+            // Si no llegó, el próximo toque lo reintenta con el mismo código y el servidor evita duplicarlo.
+            sentSubmission.sent = false;
+        });
     });
 
     const aiForm = root.querySelector<HTMLFormElement>('[data-cake-ai-form]');

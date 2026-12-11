@@ -16,6 +16,10 @@
         ['label' => 'Modalidad', 'value' => $order->delivery_type === 'envio' ? 'Envío a domicilio' : 'Retiro por Jujuy 422', 'icon' => 'delivery'],
     ];
 @endphp
+@if (session('order_placed'))
+    {{-- Recién reservado: el carrito ya se convirtió en este pedido. --}}
+    <div x-init="clearCart()" hidden></div>
+@endif
 <section class="px-4 pb-20 pt-36 sm:px-6 sm:pb-28 sm:pt-44 lg:px-8">
     <div class="mx-auto max-w-5xl">
         <div class="text-center">

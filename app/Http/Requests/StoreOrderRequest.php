@@ -84,6 +84,7 @@ class StoreOrderRequest extends FormRequest
             'time_slot' => ['required', Rule::in($this->availableTimeSlots($this->input('delivery_date')))],
             'notes' => ['nullable', 'string', 'max:500'],
             'discount_code' => ['nullable', 'string', 'max:40'],
+            'submission_token' => ['nullable', 'string', 'max:64'],
         ];
     }
 

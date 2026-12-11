@@ -12,11 +12,14 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * @phpstan-type ResolvedItem array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}
+ */
 class OrderCalculator
 {
     /**
      * @param  array<int, array<string, mixed>>  $items
-     * @return Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}>
+     * @return Collection<int, ResolvedItem>
      */
     public function resolveItems(array $items): Collection
     {
@@ -117,7 +120,7 @@ class OrderCalculator
      * Busca un código de descuento y verifica que aplique al carrito.
      * Con $lockForUpdate bloquea la fila para que el límite de usos no se supere en pedidos simultáneos.
      *
-     * @param  Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}>  $items
+     * @param  Collection<int, ResolvedItem>  $items
      *
      * @throws ValidationException
      */
@@ -151,7 +154,7 @@ class OrderCalculator
     }
 
     /**
-     * @param  Collection<int, array{product: Product, size: ProductSize, color: ?ProductColor, toppings: EloquentCollection<int, ProductTopping>, quantity: int, note: ?string, unit_price: int, total: int}>  $items
+     * @param  Collection<int, ResolvedItem>  $items
      * @return array{subtotal: int, discount: int, total: int, deposit: int, balance: int}
      */
     public function totals(Collection $items, ?DiscountCode $discountCode = null): array

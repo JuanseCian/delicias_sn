@@ -7,22 +7,51 @@ use App\Models\Order;
 use App\Models\ProductTopping;
 use App\Services\OrderCalculator;
 use App\Services\WhatsAppMessage;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
+/**
+ * @phpstan-import-type ResolvedItem from OrderCalculator
+ */
 class OrderController extends Controller
 {
     public function checkout(): View
     {
-        return view('checkout');
+        return view('checkout', ['submissionToken' => (string) Str::uuid()]);
     }
 
     public function store(StoreOrderRequest $request, OrderCalculator $calculator): RedirectResponse
     {
+        $submissionToken = $request->validated('submission_token');
+
+        if ($existingOrder = $this->orderForSubmission($submissionToken)) {
+            return $this->redirectToConfirmation($existingOrder);
+        }
+
         $items = $calculator->resolveItems($request->validated('items'));
 
-        $order = DB::transaction(function () use ($request, $items, $calculator): Order {
+        try {
+            $order = $this->createOrder($request, $items, $calculator, $submissionToken);
+        } catch (UniqueConstraintViolationException $exception) {
+            // Dos envíos del mismo formulario llegaron a la vez: el primero ya creó el pedido.
+            $existingOrder = $this->orderForSubmission($submissionToken) ?? throw $exception;
+
+            return $this->redirectToConfirmation($existingOrder);
+        }
+
+        return $this->redirectToConfirmation($order);
+    }
+
+    /**
+     * @param  Collection<int, ResolvedItem>  $items
+     */
+    private function createOrder(StoreOrderRequest $request, Collection $items, OrderCalculator $calculator, ?string $submissionToken): Order
+    {
+        return DB::transaction(function () use ($request, $items, $calculator, $submissionToken): Order {
             $discountCode = $calculator->resolveDiscountCode(
                 $request->validated('discount_code'),
                 $items,
@@ -49,6 +78,7 @@ class OrderController extends Controller
                 'deposit' => $totals['deposit'],
                 'status' => Order::STATUS_PENDING,
                 'notes' => $request->validated('notes'),
+                'submission_token' => $submissionToken,
             ]);
 
             foreach ($items as $item) {
@@ -70,8 +100,19 @@ class OrderController extends Controller
 
             return $order;
         });
+    }
 
-        return to_route('orders.confirmed', ['token' => $order->access_token]);
+    private function orderForSubmission(?string $submissionToken): ?Order
+    {
+        return filled($submissionToken) ? Order::firstWhere('submission_token', $submissionToken) : null;
+    }
+
+    /**
+     * Lleva al comprobante y le avisa a la página que vacíe el carrito.
+     */
+    private function redirectToConfirmation(Order $order): RedirectResponse
+    {
+        return to_route('orders.confirmed', ['token' => $order->access_token])->with('order_placed', true);
     }
 
     public function confirmed(string $token, WhatsAppMessage $whatsAppMessage): View
