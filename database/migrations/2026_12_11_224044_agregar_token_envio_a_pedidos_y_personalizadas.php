@@ -12,13 +12,17 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('orders', function (Blueprint $table): void {
-            $table->string('submission_token', 64)->nullable()->unique()->after('access_token');
-        });
+        if (! Schema::hasColumn('orders', 'submission_token')) {
+            Schema::table('orders', function (Blueprint $table): void {
+                $table->string('submission_token', 64)->nullable()->unique()->after('access_token');
+            });
+        }
 
-        Schema::table('cake_design_requests', function (Blueprint $table): void {
-            $table->string('submission_token', 64)->nullable()->unique()->after('id');
-        });
+        if (! Schema::hasColumn('cake_design_requests', 'submission_token')) {
+            Schema::table('cake_design_requests', function (Blueprint $table): void {
+                $table->string('submission_token', 64)->nullable()->unique()->after('id');
+            });
+        }
     }
 
     public function down(): void

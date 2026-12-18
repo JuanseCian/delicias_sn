@@ -8,10 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Las columnas pueden existir aunque esta migración figure como pendiente (pasó en producción).
         Schema::table('orders', function (Blueprint $table) {
-            $table->foreignId('discount_code_id')->nullable()->after('subtotal')->constrained()->nullOnDelete();
-            $table->string('discount_code', 40)->nullable()->after('discount_code_id');
-            $table->unsignedInteger('discount')->default(0)->after('discount_code');
+            if (! Schema::hasColumn('orders', 'discount_code_id')) {
+                $table->foreignId('discount_code_id')->nullable()->after('subtotal')->constrained()->nullOnDelete();
+            }
+
+            if (! Schema::hasColumn('orders', 'discount_code')) {
+                $table->string('discount_code', 40)->nullable()->after('discount_code_id');
+            }
+
+            if (! Schema::hasColumn('orders', 'discount')) {
+                $table->unsignedInteger('discount')->default(0)->after('discount_code');
+            }
         });
     }
 

@@ -5,6 +5,8 @@ return [
     'canonical_url' => rtrim(env('DELICIAS_CANONICAL_URL', 'https://deliciassn.com'), '/'),
     'christmas_theme_enabled' => filter_var(env('DELICIAS_CHRISTMAS_THEME', false), FILTER_VALIDATE_BOOL),
     'christmas_snow_enabled' => filter_var(env('DELICIAS_CHRISTMAS_SNOW', true), FILTER_VALIDATE_BOOL),
+    // Mientras esté apagado, /personalizadas muestra "Próximamente" y no se reciben solicitudes de diseño.
+    'custom_cakes_enabled' => filter_var(env('DELICIAS_CUSTOM_CAKES_ENABLED', false), FILTER_VALIDATE_BOOL),
     'address' => env('DELICIAS_ADDRESS', 'Jujuy 422'),
     'whatsapp' => env('DELICIAS_WHATSAPP', '5493364012851'),
     'whatsapp_country_code' => env('DELICIAS_WHATSAPP_COUNTRY_CODE', '549'),

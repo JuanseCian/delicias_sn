@@ -94,6 +94,7 @@ test('the cart is emptied only right after placing the order', function () {
 
 test('sending the same custom cake design twice saves a single request', function () {
     $this->seed();
+    config(['delicias.custom_cakes_enabled' => true]);
     $payload = duplicateCheckCakeDesignPayload('token-diseno-1');
 
     $first = $this->postJson(route('custom-design-requests.store'), $payload)->assertCreated();
@@ -106,6 +107,7 @@ test('sending the same custom cake design twice saves a single request', functio
 
 test('a new custom cake design saves a new request', function () {
     $this->seed();
+    config(['delicias.custom_cakes_enabled' => true]);
 
     $this->postJson(route('custom-design-requests.store'), duplicateCheckCakeDesignPayload('token-diseno-1'))->assertCreated();
     $this->postJson(route('custom-design-requests.store'), duplicateCheckCakeDesignPayload('token-diseno-2'))->assertCreated();

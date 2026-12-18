@@ -3,6 +3,11 @@
 use App\Models\CakeDesignRequest;
 use App\Models\CustomizerOption;
 
+beforeEach(function () {
+    // Estos tests cubren el diseñador habilitado; el estado "Próximamente" está en CustomCakesComingSoonTest.
+    config(['delicias.custom_cakes_enabled' => true]);
+});
+
 test('the cake designer lives on its own personalization page', function () {
     $this->seed();
 

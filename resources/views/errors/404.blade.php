@@ -8,7 +8,7 @@
 @php
     $suggestions = [
         ['label' => 'Productos', 'hint' => 'Tortas, cookies y boxes', 'href' => route('home').'#catalogo'],
-        ['label' => 'Personalizadas', 'hint' => 'Diseñá tu torta', 'href' => route('personalized')],
+        ['label' => 'Cómo encargar', 'hint' => 'Reservá en pocos pasos', 'href' => route('home').'#como-encargar'],
         ['label' => 'Opiniones', 'hint' => 'Lo que dicen nuestros clientes', 'href' => route('reviews.public')],
         ['label' => 'Preguntas', 'hint' => 'Envíos, pagos y plazos', 'href' => route('faq')],
     ];

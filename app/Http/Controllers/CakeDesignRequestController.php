@@ -12,6 +12,8 @@ class CakeDesignRequestController extends Controller
 {
     public function store(StoreCakeDesignRequest $request, CakeCustomizer $customizer): JsonResponse
     {
+        abort_unless(config('delicias.custom_cakes_enabled'), 404);
+
         $submissionToken = $request->validated('submission_token');
 
         if ($existingDesign = $this->designForSubmission($submissionToken)) {

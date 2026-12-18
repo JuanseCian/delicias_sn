@@ -11,6 +11,10 @@ class PersonalizationController extends Controller
 {
     public function __invoke(CakeDesignAiService $ai): View
     {
+        if (! config('delicias.custom_cakes_enabled')) {
+            return view('personalizadas-proximamente');
+        }
+
         $customProducts = Product::query()
             ->where('active', true)
             ->where('is_custom', true)

@@ -15,9 +15,10 @@ class SitemapController extends Controller
         $urls = collect([
             ['loc' => $canonicalUrl.'/', 'lastmod' => null],
             ['loc' => $canonicalUrl.route('faq', [], false), 'lastmod' => null],
-            ['loc' => $canonicalUrl.route('personalized', [], false), 'lastmod' => null],
             ['loc' => $canonicalUrl.route('catalog.index', [], false), 'lastmod' => null],
-        ])->merge($this->categoryUrls($canonicalUrl))
+        ])->when(config('delicias.custom_cakes_enabled'), fn ($urls) => $urls->push(
+            ['loc' => $canonicalUrl.route('personalized', [], false), 'lastmod' => null],
+        ))->merge($this->categoryUrls($canonicalUrl))
             ->merge($this->productUrls($canonicalUrl))
             ->unique('loc')
             ->values();

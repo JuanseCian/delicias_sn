@@ -116,12 +116,12 @@
                     </label>
                 </div>
 
-                <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <button type="submit" :disabled="submittingOrder" :aria-busy="submittingOrder.toString()" class="btn-primary flex-1 disabled:cursor-wait disabled:opacity-70">
+                <div class="mt-8">
+                    <button type="submit" :disabled="submittingOrder" :aria-busy="submittingOrder.toString()" class="btn-primary w-full disabled:cursor-wait disabled:opacity-70">
                         <span x-show="!submittingOrder">Confirmar reserva <span aria-hidden="true">→</span></span>
                         <span x-show="submittingOrder" x-cloak class="inline-flex items-center gap-2"><svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Enviando tu pedido…</span>
                     </button>
-                    <button type="button" @click="openWhatsApp()" class="btn-secondary flex-1">Seguir por WhatsApp <span aria-hidden="true">↗</span></button>
+                    <p class="mt-3 text-center text-xs leading-5 text-ink/50">Después de confirmar vas a ver tu comprobante y desde ahí lo enviás por WhatsApp para coordinar la seña.</p>
                 </div>
             </form>
 

@@ -29,7 +29,6 @@
             <div>
                 <p class="text-base font-bold text-bordo">Conocenos</p>
                 <div class="mt-5 space-y-3 text-sm text-ink/60">
-                    <a class="block transition hover:text-bordo" href="{{ route('personalized') }}">Tortas personalizadas</a>
                     <a class="block transition hover:text-bordo" href="{{ route('reviews.public') }}">Opiniones</a>
                     <a class="block transition hover:text-bordo" href="{{ route('faq') }}">Preguntas frecuentes</a>
                 </div>

@@ -16,6 +16,8 @@ class CakeDesignIdeasController extends Controller
         CakeDesignAiService $ai,
         CakeCustomizer $customizer,
     ): JsonResponse {
+        abort_unless(config('delicias.custom_cakes_enabled'), 404);
+
         if (! $ai->available()) {
             return response()->json([
                 'available' => false,

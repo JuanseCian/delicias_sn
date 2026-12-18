@@ -886,59 +886,6 @@ Alpine.data(
 
             return true;
         },
-
-        whatsappMessage() {
-            const lines = [
-                '🍰 Hola Delicias Sn! Quiero hacer este pedido:',
-                '',
-                ...this.cart.map((item: CartItem) => {
-                    const product = this.productFor(item.product_id);
-                    const size = this.sizeFor(item);
-                    const note = item.note ? ` · Nota: ${item.note}` : '';
-                    const toppings = this.toppingsLabel(item);
-                    return `• ${product?.name} · ${size?.label}${toppings ? ` · ${toppings}` : ''} · x${item.quantity}${note}`;
-                }),
-                '',
-                ...(this.discountAmount > 0
-                    ? [
-                          `Subtotal: ${money(this.subtotal)}`,
-                          `Descuento (${this.appliedDiscount?.code}): -${money(this.discountAmount)}`,
-                      ]
-                    : []),
-                `Total: ${money(this.orderTotal)}`,
-            ];
-
-            if (this.checkout.customer_name) {
-                lines.push(
-                    '',
-                    '📦 Datos de entrega:',
-                    `Nombre: ${this.checkout.customer_name}`,
-                    `Teléfono: ${this.checkout.phone}`,
-                    `Tipo: ${this.checkout.delivery_type === 'envio' ? 'Envío' : 'Retiro'}`,
-                );
-                if (this.checkout.address)
-                    lines.push(`Dirección: ${this.checkout.address}`);
-                if (this.checkout.delivery_date)
-                    lines.push(
-                        `Fecha: ${this.checkout.delivery_date}`,
-                        `Horario: ${this.checkout.time_slot}`,
-                    );
-                if (this.checkout.notes)
-                    lines.push(`Notas: ${this.checkout.notes}`);
-            }
-
-            return lines.join('\n');
-        },
-
-        whatsappUrl() {
-            return `https://wa.me/${this.whatsapp}?text=${encodeURIComponent(this.whatsappMessage())}`;
-        },
-
-        openWhatsApp() {
-            if (!this.cart.length) return;
-            const popup = window.open(this.whatsappUrl(), '_blank', 'noopener');
-            if (!popup) window.location.href = this.whatsappUrl();
-        },
     }),
 );
 
