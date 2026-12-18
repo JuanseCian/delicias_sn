@@ -1004,5 +1004,65 @@ Alpine.data('productEditor', (initial: Record<string, any> = {}) => ({
 
 }));
 
+// Buscador del panel de pedidos: pide la misma página filtrada y reemplaza solo los resultados,
+// así el campo no pierde el foco mientras se escribe.
+Alpine.data('ordersLiveSearch', (initialQuery = '') => ({
+    query: initialQuery,
+    loading: false,
+    pendingRequest: null as AbortController | null,
+
+    async search() {
+        const url = new URL(window.location.href);
+        const query = this.query.trim();
+
+        if (query) {
+            url.searchParams.set('q', query);
+        } else {
+            url.searchParams.delete('q');
+        }
+
+        url.searchParams.delete('page');
+
+        this.pendingRequest?.abort();
+        const request = new AbortController();
+        this.pendingRequest = request;
+        this.loading = true;
+
+        try {
+            const response = await fetch(url.toString(), {
+                headers: { Accept: 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+                signal: request.signal,
+            });
+
+            if (!response.ok) {
+                throw new Error(`La búsqueda respondió ${response.status}`);
+            }
+
+            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const freshResults = page.querySelector('[data-orders-results]');
+            const currentResults = (this.$root as HTMLElement).querySelector('[data-orders-results]');
+
+            if (!freshResults || !currentResults) {
+                throw new Error('No se encontraron los resultados en la respuesta');
+            }
+
+            currentResults.replaceWith(freshResults);
+            window.history.replaceState(window.history.state, '', url.toString());
+        } catch (error) {
+            if ((error as Error).name === 'AbortError') {
+                return;
+            }
+
+            // Si algo falla, se hace la búsqueda de la forma tradicional.
+            window.location.assign(url.toString());
+        } finally {
+            if (this.pendingRequest === request) {
+                this.pendingRequest = null;
+                this.loading = false;
+            }
+        }
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();
